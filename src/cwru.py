@@ -27,6 +27,7 @@ import sys
 import urllib.parse
 import urllib.request
 import warnings
+from typing import Any, Dict
 
 import numpy as np
 import pandas as pd
@@ -96,7 +97,7 @@ def resample_recs(recs, fs_new):
 
 def build_windows(recs, win_sec, n_bands=12, n_blocks=5, max_windows_fault=None):
     """Cửa sổ chồng 50%, gán khối thời gian, đặc trưng như phần quạt (dải log từ 2/win_sec đến fs/2)."""
-    X, info = [], []
+    X, info, names = [], [], []
     for r in recs:
         fs = r["fs"]
         win = int(round(win_sec * fs)); hop = win // 2
@@ -151,14 +152,14 @@ def table(folds, keys, models=partD.MODEL_NAMES):
     return pd.DataFrame([{"Mô hình": n, **{k: partD.ms([f[n][k] for f in folds]) for k in keys}} for n in models])
 
 
-def run(src, out_dir, verbose=True):
+def run(src, out_dir, verbose=True) -> Dict[str, Any]:
     warnings.filterwarnings("ignore")
     pd.set_option("display.width", 220)
     say = print if verbose else (lambda *a, **k: None)
     os.makedirs(out_dir, exist_ok=True)
     recs = load_all(src)
     say(f"{len(recs)} bản ghi CWRU (4 mức tải x [bình thường + 9 lỗi])")
-    res = {}
+    res: Dict[str, Any] = {}
 
     # 1. Kết quả chính ở 12 kHz, cửa sổ 2048 mẫu (~0.17 s)
     X, names, info = build_windows(recs, win_sec=2048 / 12000)

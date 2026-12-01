@@ -6,7 +6,7 @@ Không suy đoán được chúng từ file dữ liệu.
 ## 1. Động cơ
 - **Mục đích:** xây dựng tập dữ liệu nhỏ, có kiểm soát để đánh giá phát hiện bất thường cho thiết bị quay khi chỉ học trên
   dữ liệu bình thường (PCA với T² và SPE, so với tự mã hóa tuyến tính, SVM một lớp, rừng cô lập). Đây là bài tập lớn môn học.
-- **Người tạo:** nhóm Đề tài 8 — Tạ Trọng Dũng và **[cần điền: các thành viên khác]**.
+- **Người tạo:** nhóm Đề tài 8, Khoa Đào tạo quốc tế, Trường Đại học Giao thông Vận tải — Tạ Trọng Dũng (232630979), Nguyễn Thành Đạt (232600983), Bùi Hùng Anh (232600967).
 - **Tài trợ:** không có.
 
 ## 2. Thành phần

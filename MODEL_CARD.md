@@ -11,7 +11,7 @@ Theo khung *Model Cards for Model Reporting* (Mitchell và cộng sự, 2019). S
   trên 45 đặc trưng). Báo động được xác nhận khi có **3 cửa sổ liên tiếp** vượt ngưỡng.
 - **Đầu vào:** cửa sổ 2 s gia tốc 3 trục ở 100 Hz → 45 đặc trưng (mỗi trục: RMS, độ nhọn, hệ số đỉnh, log năng lượng 12 dải log 2–50 Hz).
 - **Mô hình so sánh:** tự mã hóa tuyến tính (Phần A.3, hạ gradient), SVM một lớp RBF, rừng cô lập (scikit-learn).
-- **Phiên bản mã:** kho `TaDungg/pca_svd_group8`. **Tác giả:** nhóm Đề tài 8 — Tạ Trọng Dũng, **[cần điền]**.
+- **Phiên bản mã:** kho `TaDungg/pca_svd_group8`. **Tác giả:** nhóm Đề tài 8 — Tạ Trọng Dũng, Nguyễn Thành Đạt, Bùi Hùng Anh.
 
 ## 2. Mục đích sử dụng
 - **Phù hợp:** cảnh báo sớm rung bất thường cho quạt hoặc động cơ nhỏ trong phòng thí nghiệm; minh họa giám sát bằng PCA.

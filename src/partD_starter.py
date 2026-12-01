@@ -115,7 +115,7 @@ class AEDetector:
 
     def fit(self, X):
         self.sc = StandardScaler().fit(X)
-        Z = self.sc.transform(X)
+        Z = np.asarray(self.sc.transform(X))
         lam1 = np.linalg.svd(Z - Z.mean(0), compute_uv=False)[0]**2 / len(Z)
         self.ae = LinearAutoencoder(self.k, lr=0.4 / lam1, n_iter=self.n_iter, seed=SEED).fit(Z)
         return self

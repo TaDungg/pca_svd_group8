@@ -1,0 +1,638 @@
+% Báo cáo bài tập lớn — Đề tài 8: Phân tích thành phần chính, SVD và xấp xỉ hạng thấp
+% Biên dịch:  xelatex BaoCao_DeTai8.tex  (chạy 2 lần để cập nhật mục lục và tham chiếu)
+% Các file \input: b_intro.tex, b_B1.tex … b_B6.tex (chứng minh Phần B), c_C1.tex (bài C.1), d_PhanD.tex (Phần D); hình trong img/.
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Pagella}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{Liberation Mono}[Scale=0.86]
+\emergencystretch=3em
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs,array,tabularx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{HTML}{1F4E79}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{accent}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{gray}Đề tài 8 — PCA, SVD và xấp xỉ hạng thấp}
+\fancyhead[R]{\small\color{gray}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\code}[1]{\texttt{#1}}
+\renewcommand{\algorithmicrequire}{\textbf{Vào:}}
+\renewcommand{\algorithmicensure}{\textbf{Ra:}}
+\makeatletter\renewcommand{\ALG@name}{Thuật toán}\makeatother
+
+\begin{document}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\renewcommand{\appendixname}{Phụ lục}
+
+%======================================================================== TRANG BÌA
+\begin{titlepage}
+\centering
+{\large TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI\\[2pt] KHOA ĐÀO TẠO QUỐC TẾ}\\[2.2cm]
+{\color{accent}\rule{\linewidth}{1pt}}\\[0.5cm]
+{\Large BÁO CÁO BÀI TẬP LỚN}\\[0.4cm]
+{\huge\bfseries Đề tài 8\\[0.25cm] Phân tích thành phần chính, SVD\\[0.15cm] và xấp xỉ hạng thấp}\\[0.4cm]
+{\large Ứng dụng: phát hiện bất thường thiết bị quay từ tín hiệu rung đo bằng điện thoại}\\[0.3cm]
+{\color{accent}\rule{\linewidth}{1pt}}\\[1.8cm]
+\begin{tabular}{rl}
+Giảng viên hướng dẫn: & TS. Phạm Văn Khánh\\[4pt]
+Nhóm thực hiện: & Tạ Trọng Dũng — 232630979\\
+ & Nguyễn Thành Đạt — 232600983\\
+ & Bùi Hùng Anh — 232600967\\[4pt]
+Kho mã nguồn: & \url{https://github.com/TaDungg/pca_svd_group8}
+\end{tabular}
+\vfill
+{\large Hà Nội, tháng 12 năm 2026}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+%======================================================================== 1. GIỚI THIỆU
+\section{Giới thiệu}
+
+\subsection{Bài toán}
+Phân tích thành phần chính (PCA) và phân rã giá trị kỳ dị (SVD) là hai công cụ nền tảng của học máy: chúng tìm không gian con số
+chiều thấp giữ được nhiều biến thiên nhất của dữ liệu, đồng thời cho xấp xỉ hạng thấp tối ưu của một ma trận. Trong giám sát tình
+trạng thiết bị, chính tính chất này cho một phương pháp phát hiện bất thường chỉ cần dữ liệu vận hành \emph{bình thường}: mô hình
+PCA học cấu trúc tương quan của dữ liệu bình thường, rồi báo động khi một quan sát mới lệch quá xa trong không gian con chính
+(thống kê \(T^2\) Hotelling) hoặc phá vỡ cấu trúc đó (thống kê SPE).
+
+Đề tài gồm bốn phần gắn với cùng một chủ đề:
+\begin{itemize}
+\item \textbf{Phần A} — cài đặt từ đầu bằng NumPy: PCA qua trị riêng và qua SVD, SVD ngẫu nhiên, PCA tăng dần, PCA hàm nhân,
+bộ tự mã hóa tuyến tính, các thống kê giám sát \(T^2\) và SPE cùng giới hạn kiểm soát.
+\item \textbf{Phần B} — chứng minh sáu kết quả lý thuyết: định lý Ky Fan, định lý Eckart–Young–Mirsky, cực tiểu toàn cục của bộ tự mã
+hóa tuyến tính, bổ đề Johnson–Lindenstrauss, tốc độ hội tụ của lặp lũy thừa và phân phối của \(T^2\).
+\item \textbf{Phần C} — bốn bài tập tính toán và thực nghiệm có kiểm soát, kiểm chứng số các kết quả của Phần B.
+\item \textbf{Phần D} — ứng dụng: phát hiện bất thường của quạt điện từ gia tốc ba trục đo bằng điện thoại, với dữ liệu nhóm tự thu
+thập, và kiểm định ngoài trên bộ dữ liệu ổ lăn của Case Western Reserve University (CWRU).
+\end{itemize}
+
+\subsection{Đóng góp chính}
+\begin{enumerate}
+\item Bộ cài đặt NumPy trong \code{src/pca\_core.py}, khớp với \code{scikit-learn} tới sai số làm tròn, cùng thí nghiệm định lượng
+độ ổn định số (sai số tỉ lệ \(\varepsilon\kappa^2\) khi dùng trị riêng so với \(\varepsilon\kappa\) khi dùng SVD).
+\item Chứng minh đầy đủ giả thiết cho B.1–B.6, mỗi chứng minh kèm một kiểm chứng số độc lập.
+\item Bộ dữ liệu rung 12 phiên (4 trạng thái \(\times\) 3 tốc độ) kèm thẻ dữ liệu; quy trình đánh giá theo khối thời gian tránh rò rỉ
+giữa các cửa sổ chồng lấp.
+\item Kết quả thực nghiệm: PCA \(T^2\)+SPE là mô hình tốt nhất trong bốn mô hình được so sánh; mô hình riêng cho từng tốc độ đạt
+AUROC \(0{,}994\); giới hạn kiểm soát lý thuyết cho tỉ lệ báo động giả gấp khoảng 15 lần mức mục tiêu trên dữ liệu thật; mô hình
+không ngoại suy được sang tốc độ chưa gặp; cảm biến 100\,Hz không đủ để phát hiện lỗi ổ lăn.
+\end{enumerate}
+
+\subsection{Cấu trúc báo cáo và quy ước tái lập}
+Mục~\ref{sec:theory} tóm tắt cơ sở lý thuyết và ký hiệu. Mục~\ref{sec:A}–\ref{sec:D} lần lượt trình bày Phần A, B, C, D.
+Mục~\ref{sec:conclusion} kết luận. Phụ lục gồm thẻ dữ liệu, thẻ mô hình và khai báo sử dụng công cụ AI tạo sinh.
+
+Mọi kết quả có yếu tố ngẫu nhiên dùng hạt giống \code{SEED = 42} và được báo cáo dạng \emph{trung bình \(\pm\) độ lệch chuẩn} trên
+5 lần chạy hoặc 5 phần gập; siêu tham số chỉ chọn trên dữ liệu kiểm định. Toàn bộ bảng và hình sinh lại được bằng lệnh
+\code{bash run\_all.sh} (4 notebook trong \code{notebooks/}); môi trường mô tả trong \code{requirements.txt}.
+
+%======================================================================== 2. CƠ SỞ LÝ THUYẾT
+\section{Cơ sở lý thuyết}\label{sec:theory}
+
+\subsection{Ký hiệu}
+Ma trận dữ liệu \(X\in\R^{n\times d}\) có mỗi hàng là một mẫu; \(\mu=\frac1n X^\top\mathbf 1\) là vector trung bình và
+\(X_c=X-\mathbf 1\mu^\top\) là dữ liệu đã quy tâm. Ma trận hiệp phương sai mẫu \(\Sigma=\frac1{n-1}X_c^\top X_c\) đối xứng nửa xác
+định dương, có trị riêng \(\lambda_1\ge\dots\ge\lambda_d\ge0\) và vector riêng trực chuẩn \(v_1,\dots,v_d\); \(V_k=[v_1,\dots,v_k]\).
+\(\|\cdot\|\) là chuẩn Euclid, \(\|M\|_F^2=\operatorname{tr}(M^\top M)\) là chuẩn Frobenius, \(\|M\|_2\) là chuẩn phổ.
+
+\subsection{Phân rã giá trị kỳ dị}
+Mọi \(A\in\R^{m\times n}\) hạng \(r\) có SVD gọn \(A=U S V^\top=\sum_{i=1}^r\sigma_iu_iv_i^\top\) với \(U^\top U=V^\top V=I_r\) và
+\(\sigma_1\ge\dots\ge\sigma_r>0\). Khi đó \(AA^\top u_i=\sigma_i^2u_i\), \(A^\top Av_i=\sigma_i^2v_i\), \(\|A\|_F^2=\sum_i\sigma_i^2\) và
+\(\|A\|_2=\sigma_1\). SVD cắt cụt \(A_k=\sum_{i\le k}\sigma_iu_iv_i^\top\) là xấp xỉ hạng \(k\) tối ưu theo cả chuẩn Frobenius và chuẩn
+phổ (định lý Eckart–Young–Mirsky, chứng minh ở B.2).
+
+\subsection{PCA và liên hệ với SVD}
+PCA tìm \(k\) hướng trực chuẩn \(U\in\R^{d\times k}\) cực đại phương sai của dữ liệu chiếu \(\operatorname{tr}(U^\top\Sigma U)\).
+Theo định lý Ky Fan (B.1), nghiệm là \(U=V_k\) và giá trị cực đại là \(\lambda_1+\dots+\lambda_k\); bài toán này tương đương với
+cực tiểu sai số tái tạo \(\sum_i\|x_i-UU^\top x_i\|^2\). Nếu \(X_c=USV^\top\) thì
+\[\Sigma=V\,\frac{S^2}{n-1}\,V^\top,\qquad \lambda_i=\frac{\sigma_i^2}{n-1},\qquad T=X_cV=US,\]
+tức hướng chính là cột của \(V\) và tọa độ trên các thành phần chính là \(US\). Tỉ lệ phương sai giải thích bởi \(k\) thành phần là
+\(\sum_{i\le k}\lambda_i/\sum_i\lambda_i\). Khi các biến có đơn vị đo khác nhau, PCA được làm trên dữ liệu đã chuẩn hóa từng cột,
+tương đương với PCA trên ma trận tương quan (C.2).
+
+\subsection{Giám sát quá trình bằng PCA}
+Cho mô hình PCA học từ dữ liệu bình thường (đã chuẩn hóa) với ma trận chiếu \(P=V_k\). Với một quan sát mới \(z\), tọa độ chính là
+\(t=P^\top z\) và phần dư là \(e=z-Pt\). Hai thống kê giám sát:
+\[T^2=\sum_{i=1}^k\frac{t_i^2}{\lambda_i},\qquad \mathrm{SPE}=Q=\|e\|^2=\|z-PP^\top z\|^2 .\]
+\(T^2\) đo độ lệch \emph{bên trong} không gian con chính, chuẩn hóa theo phương sai từng hướng; SPE đo phần nằm \emph{ngoài} không gian
+con, tức mức phá vỡ cấu trúc tương quan. Với dữ liệu Gauss và hiệp phương sai đã biết, \(T^2\sim\chi^2_k\) (B.6); khi \(\mu,\Sigma\)
+được ước lượng từ \(n\) mẫu, giới hạn cho quan sát mới là
+\(T^2_{\lim}=\frac{k(n-1)(n+1)}{n(n-k)}F_{1-\alpha}(k,n-k)\). SPE là tổng có trọng số của các biến \(\chi^2_1\) nên dùng xấp xỉ
+Jackson–Mudholkar hoặc Box \(g\chi^2_h\) với \(\theta_j=\sum_{i>k}\lambda_i^j\). Khi dữ liệu không thỏa giả thiết Gauss, giới hạn được
+lấy theo phân vị thực nghiệm trên dữ liệu kiểm định bình thường.
+
+\subsection{Thuật toán ngẫu nhiên cho ma trận lớn}
+Khi chỉ cần \(k\ll\min(m,n)\) thành phần, SVD ngẫu nhiên (Halko, Martinsson \& Tropp, 2011) chiếu \(A\) lên một ma trận Gauss
+\(\Omega\in\R^{n\times(k+p)}\) để thu không gian cột xấp xỉ, sau đó chỉ cần SVD một ma trận nhỏ. Lặp lũy thừa \(q\) vòng thay \(\sigma_i\)
+bằng \(\sigma_i^{2q+1}\), tách rõ phần đầu khỏi phần đuôi của phổ; tốc độ hội tụ của nó được định lượng ở B.5. Phép chiếu ngẫu nhiên
+cũng là nền của bổ đề Johnson–Lindenstrauss (B.4): \(k=O(\varepsilon^{-2}\log n)\) chiều đủ giữ mọi khoảng cách cặp của \(n\) điểm
+trong sai số \(1\pm\varepsilon\), không phụ thuộc số chiều ban đầu.
+
+%======================================================================== 3. PHẦN A
+\section{Phần A — Phát triển phương pháp và cài đặt}\label{sec:A}
+Mọi cài đặt viết bằng NumPy, không dùng hàm huấn luyện dựng sẵn; \code{scikit-learn} chỉ dùng để đối chiếu. Mã nằm trong
+\code{notebooks/01\_PhanA\_CaiDat.ipynb} và được xuất nguyên văn sang \code{src/pca\_core.py}; ô cuối notebook kiểm tra cả 7 thành
+phần (\code{pca\_eig}, \code{pca\_svd}, \code{randomized\_svd}, \code{StreamingPCA}, \code{KernelPCA\_}, \code{LinearAutoencoder},
+\code{PCAMonitor}) của hai bản cho cùng kết quả.
+
+\subsection{A.1 PCA qua trị riêng và qua SVD; độ ổn định số}
+\textbf{Phương pháp.} Cách 1 lập \(\Sigma=\frac1{n-1}X_c^\top X_c\) rồi phân rã trị riêng bằng \code{eigh} (trả trị riêng tăng dần nên
+phải đảo thứ tự). Cách 2 làm SVD gọn \(X_c=USV^\top\), lấy hướng chính là các hàng đầu của \(V^\top\) và \(\lambda_i=\sigma_i^2/(n-1)\).
+
+\textbf{Phân tích sai số.} Số điều kiện \(\kappa(X_c^\top X_c)=\kappa(X_c)^2\). Do đó sai số tương đối của \(\lambda_i\) tính qua trị
+riêng cỡ \(\varepsilon(\sigma_1/\sigma_i)^2\), còn qua SVD chỉ cỡ \(\varepsilon\,\sigma_1/\sigma_i\), với \(\varepsilon\approx2{,}2\times10^{-16}\):
+cách trị riêng mất gấp đôi số chữ số chính xác.
+
+\textbf{Thí nghiệm.} Trên dữ liệu Wine đã chuẩn hóa, \code{pca\_eig}, \code{pca\_svd} và \code{sklearn.PCA} lệch nhau dưới
+\(7\times10^{-15}\) cả về phương sai lẫn hướng chính. Để đo độ ổn định, tạo \(X_c=U\operatorname{diag}(s)V^\top\) với \(U\) trực giao
+với vector \(\mathbf 1\) (nên \(X_c\) có trung bình đúng bằng 0 và đáp án \(\lambda_i=s_i^2/(n-1)\) biết trước), \(s\) giảm theo thang
+log từ \(1\) đến \(1/\kappa\); lặp 5 hạt giống.
+
+\begin{table}[h]\centering\small
+\caption{Sai số tương đối của \(\lambda_{\min}\) theo số điều kiện (trung bình 5 lần chạy).}\label{tab:A1}
+\begin{tabular}{lcc}
+\toprule
+\(\kappa(X_c)\) & qua trị riêng & qua SVD \\
+\midrule
+\(10^{4}\) & \(1{,}6\times10^{-9}\) & \(2{,}9\times10^{-14}\) \\
+\(10^{8}\) & \(0{,}23\) & \(8{,}7\times10^{-10}\) \\
+\(10^{10}\) & \(5{,}1\times10^{3}\) & \(5{,}3\times10^{-8}\) \\
+\(10^{12}\) & \(7{,}5\times10^{7}\) & \(5{,}0\times10^{-6}\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\linewidth]{img/A_c07_0.png}
+\caption{Sai số theo số điều kiện: cách trị riêng song song với \(\varepsilon\kappa^2\), cách SVD song song với \(\varepsilon\kappa\).}
+\label{fig:A1}
+\end{figure}
+
+Từ \(\kappa\approx10^9\), cách trị riêng sai hoàn toàn và hướng chính cuối lệch hàng chục độ, trong khi SVD vẫn đúng. Cách trị riêng chỉ
+nên dùng khi \(d\) nhỏ, \(n\gg d\) và dữ liệu điều kiện tốt (chỉ phân rã ma trận \(d\times d\) nên nhanh hơn); mọi cài đặt về sau dùng SVD.
+
+\subsection{A.2 SVD ngẫu nhiên và PCA tăng dần}
+\begin{algorithm}[h]
+\caption{SVD ngẫu nhiên có lặp lũy thừa (Halko, Martinsson \& Tropp, 2011)}\label{alg:rsvd}
+\begin{algorithmic}[1]
+\Require \(A\in\R^{m\times n}\), hạng mục tiêu \(k\), số cột dự phòng \(p\) (mặc định 10), số vòng lặp lũy thừa \(q\) (mặc định 2)
+\Ensure \(\hat U_k,\hat S_k,\hat V_k^\top\) với \(A\approx\hat U_k\hat S_k\hat V_k^\top\)
+\State Sinh \(\Omega\in\R^{n\times(k+p)}\), \(\Omega_{ij}\sim\mathcal N(0,1)\); \(Q\gets\operatorname{qr}(A\Omega)\)
+\For{\(j=1,\dots,q\)}
+  \State \(Z\gets\operatorname{qr}(A^\top Q)\); \quad \(Q\gets\operatorname{qr}(AZ)\) \Comment{trực chuẩn hóa sau mỗi phép nhân}
+\EndFor
+\State \(B\gets Q^\top A\in\R^{(k+p)\times n}\); SVD nhỏ \(B=\tilde U S V^\top\)
+\State \Return \((Q\tilde U)_{:,1:k},\ S_{1:k},\ V^\top_{1:k,:}\)
+\end{algorithmic}
+\end{algorithm}
+
+Bước đầu thu không gian cột chính vì mỗi cột của \(A\Omega\) là tổ hợp ngẫu nhiên các cột của \(A\); \(p\) cột dự phòng tăng xác suất
+bắt đủ \(k\) hướng. Mỗi vòng lặp nhân thêm \(AA^\top\) nên giá trị kỳ dị thành \(\sigma_i^{2q+1}\). Trực chuẩn hóa sau \emph{mỗi} phép
+nhân là bắt buộc: nếu không, theo B.5 mọi cột hội tụ về cùng hướng \(u_1\) do sai số làm tròn. Bảng~\ref{tab:A2} cho kết quả trên
+ma trận \(2000\times500\) có phổ giảm chậm \(\sigma_i=i^{-1/2}\), \(k=20\).
+
+\begin{table}[h]\centering\small
+\caption{Sai số phổ tương đối của SVD ngẫu nhiên; giá trị 1 là tối ưu theo Eckart–Young (5 lần chạy).}\label{tab:A2}
+\begin{tabular}{lc}
+\toprule
+Phương pháp & \(\|A-\hat A_k\|_2/\sigma_{k+1}\) \\
+\midrule
+tự cài, \(q=0\) & \(2{,}05\pm0{,}14\) \\
+tự cài, \(q=1\) & \(1{,}10\pm0{,}06\) \\
+tự cài, \(q=2\) & \(1{,}015\pm0{,}014\) \\
+tự cài, \(q=3\) & \(1{,}002\pm0{,}002\) \\
+tự cài, \(q=4\) & \(1{,}0003\pm0{,}0004\) \\
+\code{sklearn} (\code{n\_iter=2}) & \(1{,}015\pm0{,}007\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{PCA tăng dần cho dữ liệu dòng.} Mô hình chỉ lưu \(n\), \(\mu\) và phác thảo \(S_kV_k^\top\) (\(k\times d\)). Với lô mới \(X_b\)
+(\(n_b\) mẫu, trung bình \(\mu_b\)), ma trận tán xạ toàn bộ thỏa
+\[\mathcal S_{\text{mới}}=\mathcal S_{\text{cũ}}+X_{b,c}^\top X_{b,c}+\tfrac{n\,n_b}{n+n_b}(\mu-\mu_b)(\mu-\mu_b)^\top ,\]
+nên chỉ cần SVD của ma trận xếp chồng
+\(M=\big[S_kV_k^\top;\ X_b-\mathbf 1\mu_b^\top;\ \sqrt{n n_b/(n+n_b)}\,(\mu-\mu_b)^\top\big]\), vì \(M^\top M=\mathcal S_{\text{mới}}\)
+khi không cắt cụt. Thiếu hàng hiệu chỉnh cuối, kết quả sai khi các lô có trung bình khác nhau. Trên 5000 mẫu 50 chiều chia lô 100,
+góc chính lớn nhất so với PCA toàn bộ dữ liệu là \((3{,}1\pm1{,}3)\times10^{-12}\) độ khi không cắt cụt và \((6{,}4\pm2{,}2)\times10^{-4}\)
+độ khi \(k=5\), trùng với \code{sklearn.IncrementalPCA}; bộ nhớ chỉ 250 số thay vì 250\,000.
+
+\subsection{A.3 PCA hàm nhân và bộ tự mã hóa tuyến tính}
+\textbf{PCA hàm nhân} (Schölkopf, Smola \& Müller, 1998) thực hiện PCA trong không gian đặc trưng ngầm \(\phi(x)\) chỉ qua ma trận nhân
+\(K_{ij}=k(x_i,x_j)\). Các bước: (1) quy tâm \(\tilde K=K-\mathbf 1_nK-K\mathbf 1_n+\mathbf 1_nK\mathbf 1_n\) (với \(\mathbf 1_n\) là ma trận
+có mọi phần tử \(1/n\)), tương đương quy tâm \(\phi(x_i)\) mà không cần biết \(\phi\); (2) phân rã \(\tilde K=\sum_j\ell_ja_ja_j^\top\);
+(3) chuẩn hóa \(\alpha_j=a_j/\sqrt{\ell_j}\) để hướng chính \(v_j=\sum_i\alpha_{ij}\phi(x_i)\) có \(\|v_j\|^2=\alpha_j^\top\tilde K\alpha_j=1\);
+(4) điểm mới được quy tâm bằng trung bình của tập \emph{huấn luyện} rồi chiếu \(\tilde k(y)^\top\alpha_j\).
+
+Với nhân tuyến tính \(k(x,y)=x^\top y\), tọa độ trùng PCA (sai lệch \(7\times10^{-15}\)) và \(\ell_j/(n-1)=\lambda_j\); với nhân RBF
+\(k(x,y)=\exp(-\gamma\|x-y\|^2)\), kết quả trùng \code{sklearn.KernelPCA} (sai lệch \(4\times10^{-15}\), cả với điểm mới).
+Trên dữ liệu hai vòng tròn đồng tâm, độ chính xác tách lớp chỉ bằng thành phần thứ nhất là \(0{,}497\) với PCA tuyến tính và
+\(0{,}497;\ 0{,}510;\ \mathbf{1{,}000};\ 0{,}688;\ 0{,}743\) với RBF \(\gamma=1,2,5,10,15\): \(\gamma\) quá nhỏ làm nhân gần tuyến tính,
+quá lớn làm mỗi điểm chỉ ``thấy'' lân cận rất hẹp (Hình~\ref{fig:A3k}).
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.95\linewidth]{img/A_c16_0.png}
+\caption{PCA tuyến tính và PCA hàm nhân RBF trên dữ liệu hai vòng tròn.}\label{fig:A3k}
+\end{figure}
+
+\textbf{Bộ tự mã hóa tuyến tính.} Mô hình \(\hat X=X_cE^\top D^\top\) với bộ mã hóa \(E\in\R^{k\times d}\), bộ giải mã \(D\in\R^{d\times k}\),
+mất mát \(\mathcal L=\frac1n\|X_c-X_cE^\top D^\top\|_F^2\). Đặt \(Z=X_cE^\top\), \(R=ZD^\top-X_c\); từ \(d\mathcal L=\frac2n\operatorname{tr}(R^\top dR)\):
+\[\nabla_D\mathcal L=\tfrac2n R^\top Z,\qquad \nabla_E\mathcal L=\tfrac2n D^\top R^\top X_c .\]
+Gradient được kiểm tra bằng sai phân trung tâm (\(h=10^{-6}\), sai số tương đối \(6\times10^{-10}\)). Bước học \(\eta=0{,}4/\lambda_1\)
+(độ cong của \(\mathcal L\) tỉ lệ với \(\lambda_1\)); khởi tạo ngẫu nhiên nhỏ vì khởi tạo bằng 0 làm cả hai gradient bằng 0 mãi mãi.
+Trên Wine (\(k=3\), 3000 vòng, 5 khởi tạo): \(\mathcal L/\mathcal L^\star-1\approx2\times10^{-16}\); góc giữa \(\operatorname{span}(D)\) và không gian con
+PCA \(\approx7\times10^{-14}\) độ; \(\max|DE-V_kV_k^\top|\approx1{,}5\times10^{-15}\); nhưng \(\max|D^\top D-I|=0{,}038\pm0{,}014\). Bộ tự mã hóa
+tìm đúng không gian con PCA nhưng không cho cơ sở trực chuẩn có thứ tự — đúng như mệnh đề B.3.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.9\linewidth]{img/A_c20_0.png}
+\caption{Hội tụ của bộ tự mã hóa tuyến tính: mất mát và góc giữa không gian con học được với không gian con PCA.}\label{fig:A3ae}
+\end{figure}
+
+\subsection{A.4 Thống kê giám sát \texorpdfstring{\(T^2\)}{T2} Hotelling và SPE}
+\begin{algorithm}[h]
+\caption{\code{PCAMonitor}: huấn luyện và tính giới hạn kiểm soát}\label{alg:monitor}
+\begin{algorithmic}[1]
+\Require Dữ liệu bình thường \(X\in\R^{n\times d}\); tỉ lệ phương sai \(\rho\) hoặc số thành phần \(k\); mức \(\alpha\)
+\State \(\mu\gets\) trung bình cột, \(s\gets\) độ lệch chuẩn cột (cột hằng: \(s_j=1\)); \(Z\gets(X-\mathbf 1\mu^\top)\oslash s\)
+\State SVD \(Z=USV^\top\); \(\lambda_i\gets\sigma_i^2/(n-1)\); nếu chưa cho \(k\): \(k\gets\min\{j:\sum_{i\le j}\lambda_i\ge\rho\sum_i\lambda_i\}\)
+\State \(P\gets V_{:,1:k}\)
+\State \(T^2_{\lim}\gets\frac{k(n-1)(n+1)}{n(n-k)}F_{1-\alpha}(k,n-k)\) \Comment{hoặc \(\chi^2_{k,1-\alpha}\) khi \(\Sigma\) đã biết}
+\State \(\theta_j\gets\sum_{i>k}\lambda_i^j\) (\(j=1,2,3\)); \(h_0\gets1-\frac{2\theta_1\theta_3}{3\theta_2^2}\); \(c_\alpha\gets\operatorname{sign}(h_0)\,z_{1-\alpha}\)
+\State \(Q_{\lim}\gets\theta_1\Big[\frac{c_\alpha\sqrt{2\theta_2h_0^2}}{\theta_1}+1+\frac{\theta_2h_0(h_0-1)}{\theta_1^2}\Big]^{1/h_0}\) \Comment{Jackson–Mudholkar}
+\State Giới hạn thực nghiệm: phân vị \(1-\alpha\) của \(T^2\), SPE trên dữ liệu kiểm định bình thường
+\end{algorithmic}
+\end{algorithm}
+
+Dữ liệu được chuẩn hóa bằng thống kê của dữ liệu bình thường (PCA trên ma trận tương quan, lý do ở C.2). Dấu của \(c_\alpha\) phải trùng
+dấu \(h_0\): khi trị riêng phần dư rất chênh lệch thì \(h_0<0\), lúc đó \((Q/\theta_1)^{h_0}\) là hàm giảm nên đuôi trên của \(Q\) ứng với đuôi
+dưới của biến chuẩn; bỏ qua điều này làm tỉ lệ báo động giả lên tới 80\% trong lần cài đặt đầu tiên. Xấp xỉ Box \(g\chi^2_h\) với
+\(g=\theta_2/\theta_1\), \(h=\theta_1^2/\theta_2\) khớp trung bình \(\theta_1\) và phương sai \(2\theta_2\) của SPE.
+
+\textbf{Thí nghiệm.} Quá trình 20 cảm biến sinh từ 3 nhân tố ẩn (\(x=Lf+e\), nhiễu 0,3); huấn luyện 1000 mẫu bình thường, ngưỡng thực
+nghiệm trên 1000 mẫu khác, kiểm tra 2000 mẫu bình thường và hai loại lỗi; 5 lần chạy, \(\alpha=0{,}01\).
+
+\begin{table}[h]\centering\small
+\caption{Tỉ lệ báo động giả và tỉ lệ phát hiện của \(T^2\), SPE trên quá trình mô phỏng.}\label{tab:A4}
+\begin{tabular}{lc@{\qquad}lc}
+\toprule
+\multicolumn{2}{c}{Tỉ lệ báo động giả (mục tiêu 0,01)} & \multicolumn{2}{c}{Tỉ lệ phát hiện} \\
+\midrule
+\(T^2\), \(\chi^2_k\) & \(0{,}0125\pm0{,}0025\) & Lỗi 1 (nhân tố 1 \(+5\)), \(T^2\) & \(0{,}969\pm0{,}011\) \\
+\(T^2\), \(F\) & \(0{,}0119\pm0{,}0023\) & Lỗi 1, SPE & \(0{,}008\pm0{,}003\) \\
+\(T^2\), thực nghiệm & \(0{,}0145\pm0{,}0057\) & Lỗi 2 (cảm biến 5 \(+3\)), \(T^2\) & \(0{,}014\pm0{,}006\) \\
+SPE, Jackson–Mudholkar & \(0{,}0075\pm0{,}0015\) & Lỗi 2, SPE & \(0{,}958\pm0{,}057\) \\
+SPE, Box & \(0{,}0162\pm0{,}0035\) & & \\
+SPE, thực nghiệm & \(0{,}0115\pm0{,}0014\) & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\linewidth]{img/A_c25_0.png}
+\caption{Biểu đồ kiểm soát \(T^2\) và SPE trên quá trình mô phỏng với hai loại lỗi.}\label{fig:A4}
+\end{figure}
+
+Lỗi 1 làm biến thiên lớn nhưng \emph{đúng cấu trúc tương quan} nên chỉ \(T^2\) phát hiện; lỗi 2 làm một cảm biến lệch khỏi quan hệ với
+các cảm biến khác nên chỉ SPE phát hiện. Hai thống kê bổ sung cho nhau, vì vậy Phần D báo động khi \emph{một trong hai} vượt giới hạn.
+Trên dữ liệu Gauss mô phỏng, giới hạn lý thuyết giữ tỉ lệ báo động giả gần \(\alpha\); Phần D cho thấy điều này không còn đúng với dữ liệu
+rung thật.
+\FloatBarrier
+
+%======================================================================== 4. PHẦN B
+\section{Phần B — Chứng minh lý thuyết}\label{sec:B}
+\input{b_intro.tex}
+
+\subsection{B.1 Cực đại phương sai \texorpdfstring{\(\Leftrightarrow\)}{<=>} cực tiểu sai số tái tạo; định lý Ky Fan}
+\input{b_B1.tex}
+
+\textbf{Kiểm chứng số.} \(\Sigma\) ngẫu nhiên \(30\times30\), \(k=5\): trên 5000 ma trận \(U\) trực chuẩn ngẫu nhiên,
+\(\max\operatorname{tr}(U^\top\Sigma U)/\sum_{i\le5}\lambda_i=0{,}495<1\); tại \(U=V_k\) và \(U=V_kG\) (\(G\) trực giao) tỉ số đúng bằng 1.
+Trên Wine: sai số tái tạo \(=8{,}0995654759=\operatorname{tr}\Sigma-\operatorname{tr}(U^\top\Sigma U)\).
+
+\subsection{B.2 Định lý Eckart–Young–Mirsky}
+\input{b_B2.tex}
+
+\textbf{Kiểm chứng số.} \(A\) cỡ \(60\times40\), \(k=5\): \(\|A-A_k\|_F^2=\sum_{i>5}\sigma_i^2=4238{,}24680651\); ma trận hạng 5 ngẫu nhiên
+tốt nhất trong 2000 lần thử cho \(15062{,}9\); bình phương tối thiểu luân phiên (cực tiểu \(\|A-PQ\|_F\) theo \(P,Q\), 5 khởi tạo) hội tụ về
+đúng cận dưới với tỉ số \(1{,}0000000000\), không lần nào thấp hơn. Định lý cũng đúng với chuẩn phổ:
+\(\min_{\operatorname{rank}B\le k}\|A-B\|_2=\sigma_{k+1}\), nhưng khi đó nghiệm không duy nhất.
+
+\subsection{B.3 Bộ tự mã hóa tuyến tính}
+\input{b_B3.tex}
+
+\textbf{Kiểm chứng số.} Với \(G\) khả nghịch ngẫu nhiên, cặp \((G^{-1}V_k^\top,\ V_kG)\) cho \(\mathcal L=770{,}1454157678=\sum_{i>3}\sigma_i^2\);
+\(DE\) đối xứng và lũy đẳng nhưng \(D^\top D\neq I\). Huấn luyện lại bằng hạ gradient từ 5 khởi tạo: \(\mathcal L/\mathcal L^\star-1=4\times10^{-16}\),
+\(\max|DE-V_kV_k^\top|=1{,}5\times10^{-15}\).
+
+\subsection{B.4 Bổ đề Johnson–Lindenstrauss}
+\input{b_B4.tex}
+
+\textbf{Kiểm chứng số.} \(d=200\), \(k=40\), 20\,000 ma trận \(R\): kiểm định Kolmogorov–Smirnov cho \(Y\sim\chi^2_{40}\) có \(p=0{,}85\).
+Đuôi thực nghiệm luôn dưới chặn Chernoff: với \(\varepsilon=0{,}3\), \(\Pr[Y\ge1{,}3k]=0{,}095\), \(\Pr[Y\le0{,}7k]=0{,}076\), chặn \(0{,}487\);
+với \(\varepsilon=0{,}5\): \(0{,}022\), \(0{,}003\), chặn \(0{,}189\). Kiểm chứng đầy đủ với \(n=1000\) điểm ở C.3.
+
+\subsection{B.5 Lặp lũy thừa}
+\input{b_B5.tex}
+
+\textbf{Kiểm chứng số.} Ma trận đối xứng \(200\times200\) với \(\lambda_1=1\), \(\lambda_2=-0{,}9\), các trị riêng còn lại trong
+\([-0{,}85;0{,}85]\): \(\tan\angle(v_t,u_1)\) luôn nằm dưới chặn \(0{,}9^t\tan\angle(v_0,u_1)\) trong 120 vòng (Hình~\ref{fig:B5}).
+\begin{figure}[h]\centering
+\includegraphics[width=0.55\linewidth]{img/B_c11_0.png}
+\caption{\(\tan\angle(v_t,u_1)\) và chặn \(|\lambda_2/\lambda_1|^t\tan\angle(v_0,u_1)\).}\label{fig:B5}
+\end{figure}
+
+\subsection{B.6 Phân phối của \texorpdfstring{\(T^2\)}{T2}}
+\input{b_B6.tex}
+
+\textbf{Kiểm chứng số.} 200\,000 mẫu từ \(\mathcal N(\mu,\Sigma)\), \(d=10\), \(k=3\): Kolmogorov–Smirnov cho \(T^2\sim\chi^2_3\) có \(p=0{,}68\);
+\(\Pr[T^2>\chi^2_{3;0,99}]=0{,}0100\). Khi ước lượng \(\Sigma\) từ chỉ \(n=30\) mẫu, tỉ lệ báo động giả với giới hạn \(\chi^2\) là
+\(0{,}017\pm0{,}008\) (vượt mục tiêu), với giới hạn \(F\) là \(0{,}004\pm0{,}003\) (Hình~\ref{fig:B6}).
+\begin{figure}[h]\centering
+\includegraphics[width=0.5\linewidth]{img/B_c13_0.png}
+\caption{Phân phối thực nghiệm của \(T^2\) so với \(\chi^2_3\).}\label{fig:B6}
+\end{figure}
+\FloatBarrier
+
+%======================================================================== 5. PHẦN C
+\section{Phần C — Bài tập}\label{sec:C}
+
+\subsection{C.1 Tính tay PCA cho bốn điểm}
+Cho bốn điểm \((3,1),(1,3),(-3,-1),(-1,-3)\). Tính ma trận hiệp phương sai, các thành phần chính, tỉ lệ phương sai giải thích và sai số
+tái tạo khi giữ một thành phần; kiểm chứng với B.2.
+
+\input{c_C1.tex}
+
+\textbf{Kiểm chứng bằng mã.} \code{pca\_svd(X4, 1)} cho trị riêng \((10{,}6667;\ 2{,}6667)\), hướng chính \((0{,}7071;\ 0{,}7071)\),
+tỉ lệ phương sai \((0{,}8;\ 0{,}2)\), điểm tái tạo \((2,2),(2,2),(-2,-2),(-2,-2)\), sai số tái tạo 8 và \(\sigma^2=(32;\ 8)\) — khớp từng bước tính tay.
+
+\subsection{C.2 PCA trên ma trận hiệp phương sai và trên ma trận tương quan}
+Ma trận tương quan \(R=D^{-1/2}\Sigma D^{-1/2}\) (\(D=\operatorname{diag}\Sigma\)) chính là hiệp phương sai của dữ liệu đã chuẩn hóa, nên PCA
+tương quan bằng PCA trên dữ liệu chuẩn hóa từng cột (trị riêng của hai cách lệch \(6\times10^{-15}\)). Thí nghiệm trên Wine, lặp lại sau
+khi đổi đơn vị proline từ mg/l sang g/l:
+
+\begin{table}[h]\centering\small
+\caption{Thành phần chính thứ nhất của Wine theo hai cách và hai đơn vị đo.}\label{tab:C2}
+\begin{tabular}{p{2.8cm}p{5.6cm}p{5.6cm}}
+\toprule
+& PC1 — hiệp phương sai & PC1 — tương quan \\
+\midrule
+Proline theo mg/l & 99,81\%; proline, magnesium, alcalinity & 36,20\%; flavanoids, total phenols, od280 \\
+Proline theo g/l & 90,91\%; magnesium, color intensity, alcalinity & 36,20\%; flavanoids, total phenols, od280 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\linewidth]{img/C_c05_0.png}
+\caption{Tỉ lệ phương sai giải thích của PCA hiệp phương sai và PCA tương quan trên Wine.}\label{fig:C2}
+\end{figure}
+
+PCA hiệp phương sai bị biến có số đo lớn nhất chi phối (proline có độ lệch chuẩn 315) và thay đổi hoàn toàn khi đổi đơn vị; PCA tương quan
+bất biến. Khi các biến khác đơn vị — như các đặc trưng rung ở Phần D — phải dùng ma trận tương quan.
+
+\subsection{C.3 Kiểm chứng bổ đề Johnson–Lindenstrauss}
+Sinh \(n=1000\) điểm trong \(\R^{10\,000}\), chiếu bằng \(f(x)=Rx/\sqrt k\) và tính tỉ số méo \(\rho=\|f(u)-f(v)\|^2/\|u-v\|^2\) trên cả
+\(\binom{1000}2=499\,500\) cặp (khoảng cách tính qua ma trận Gram ở độ chính xác \code{float64}); 5 lần chạy.
+
+\begin{table}[h]\centering\small
+\caption{Méo khoảng cách theo số chiều chiếu \(k\).}\label{tab:C3}
+\begin{tabular}{rcccc}
+\toprule
+\(k\) & \(\max|\rho-1|\) & tỉ lệ cặp trong \(1\pm0{,}1\) & trong \(1\pm0{,}2\) & trong \(1\pm0{,}3\) \\
+\midrule
+25 & \(1{,}88\pm0{,}10\) & \(0{,}274\) & \(0{,}520\) & \(0{,}717\) \\
+100 & \(0{,}82\pm0{,}08\) & \(0{,}524\) & \(0{,}848\) & \(0{,}968\) \\
+500 & \(0{,}320\pm0{,}010\) & \(0{,}885\) & \(0{,}998\) & \(1{,}000\) \\
+1000 & \(0{,}226\pm0{,}016\) & \(0{,}974\) & \(>0{,}9999\) & \(1{,}000\) \\
+2000 & \(0{,}154\pm0{,}006\) & \(0{,}9985\) & \(1{,}000\) & \(1{,}000\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cận của bổ đề với \(n=1000\) là \(k\ge5921\) (\(\varepsilon=0{,}1\)), \(1595\) (\(\varepsilon=0{,}2\)), \(768\) (\(\varepsilon=0{,}3\)). Ở \(k=2000\)
+mọi cặp đều trong \(1\pm0{,}2\) ở cả 5 lần chạy và ở \(k=1000\) mọi cặp trong \(1\pm0{,}3\): xác suất thành công thực tế gần 1, lớn hơn nhiều
+so với \(1/n\) mà bổ đề bảo đảm. Phân phối \(\rho\) khớp \(\chi^2_k/k\) và hẹp dần theo \(\sqrt{2/k}\) (Hình~\ref{fig:C3}).
+\begin{figure}[h]\centering
+\includegraphics[width=0.95\linewidth]{img/C_c08_0.png}
+\caption{Trái: phân phối tỉ số méo so với \(\chi^2_k/k\). Phải: méo lớn nhất theo \(k\).}\label{fig:C3}
+\end{figure}
+
+\subsection{C.4 SVD đầy đủ, SVD ngẫu nhiên và lặp lũy thừa}
+So sánh trên ma trận \(10^4\times10^3\), \(k=20\), với phổ giảm nhanh \(\sigma_i=e^{-(i-1)/10}\) và phổ giảm chậm \(\sigma_i=i^{-1/2}\).
+Lặp lũy thừa khối là B.5 áp dụng cho \(k\) vector, thay chuẩn hóa vector bằng QR; khác SVD ngẫu nhiên ở chỗ chỉ dùng \(k\) cột và lặp đến
+hội tụ. Sai số phổ được ước lượng bằng lặp lũy thừa trên toán tử \(x\mapsto(A-\hat U\hat S\hat V^\top)x\), không tạo ma trận phần dư.
+
+\begin{table}[h]\centering\small
+\caption{Thời gian và sai số của ba thuật toán (5 lần chạy).}\label{tab:C4}
+\begin{tabular}{llccc}
+\toprule
+Phổ & Phương pháp & Thời gian (s) & \(\|A-\hat A_k\|_2/\sigma_{k+1}\) & max sai số \(\hat\sigma_i\) \\
+\midrule
+nhanh & SVD đầy đủ & \(2{,}14\pm0{,}14\) & \(1{,}0000\) & \(2\times10^{-15}\) \\
+\(e^{-(i-1)/10}\) & ngẫu nhiên \(q=0\) & \(0{,}06\pm0{,}01\) & \(1{,}19\pm0{,}08\) & \(5{,}8\times10^{-2}\) \\
+& ngẫu nhiên \(q=1\) & \(0{,}12\pm0{,}01\) & \(1{,}0000\) & \(5{,}8\times10^{-4}\) \\
+& ngẫu nhiên \(q=2\) & \(0{,}20\pm0{,}02\) & \(1{,}0000\) & \(6{,}2\times10^{-6}\) \\
+& lặp lũy thừa khối (36 vòng) & \(1{,}83\pm0{,}42\) & \(1{,}0000\) & \(1{,}3\times10^{-6}\) \\
+\midrule
+chậm & SVD đầy đủ & \(2{,}21\pm0{,}08\) & \(1{,}0000\) & \(6\times10^{-16}\) \\
+\(i^{-1/2}\) & ngẫu nhiên \(q=0\) & \(0{,}06\pm0{,}01\) & \(2{,}13\pm0{,}23\) & \(0{,}44\) \\
+& ngẫu nhiên \(q=1\) & \(0{,}13\pm0{,}03\) & \(1{,}09\pm0{,}03\) & \(0{,}087\) \\
+& ngẫu nhiên \(q=2\) & \(0{,}21\pm0{,}05\) & \(1{,}015\pm0{,}004\) & \(0{,}032\) \\
+& lặp lũy thừa khối (116 vòng) & \(5{,}73\pm1{,}76\) & \(1{,}0000\) & \(8{,}9\times10^{-6}\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[h]\centering
+\includegraphics[width=0.95\linewidth]{img/C_c12_0.png}
+\caption{Sai số và thời gian của SVD đầy đủ, SVD ngẫu nhiên và lặp lũy thừa khối.}\label{fig:C4}
+\end{figure}
+
+SVD đầy đủ luôn tối ưu nhưng chậm vì tính cả 1000 thành phần. SVD ngẫu nhiên nhanh hơn 10–40 lần: với phổ giảm nhanh, \(q=1\) đã tối ưu;
+với phổ giảm chậm, \(q=0\) sai gấp đôi và các \(\hat\sigma_i\) sai tới 44\%, cần \(q=2\) — đúng như phân tích Halko và cộng sự (số hạng đuôi bị
+nâng lũy thừa \(2q+1\)). Lặp lũy thừa khối cần 36 vòng khi \((\sigma_{21}/\sigma_{20})^2=e^{-0{,}2}\approx0{,}82\) nhưng 116 vòng khi tỉ số
+\(=20/21\approx0{,}95\), đúng như B.5 dự đoán. Với Phần D, ma trận đặc trưng \(1830\times45\) nhỏ nên SVD đầy đủ là đủ; SVD ngẫu nhiên hữu ích
+khi dùng phổ thô hàng nghìn chiều.
+\FloatBarrier
+
+%======================================================================== 6. PHẦN D
+\section{Phần D — Phát hiện bất thường quạt điện từ tín hiệu rung}\label{sec:D}
+\input{d_PhanD.tex}
+\FloatBarrier
+
+%======================================================================== 7. KẾT LUẬN
+\section{Kết luận}\label{sec:conclusion}
+\textbf{Tóm tắt.} Đề tài đã cài đặt từ đầu bộ công cụ PCA/SVD (Phần A), chứng minh chặt chẽ sáu kết quả nền tảng (Phần B) và kiểm chứng
+chúng bằng số (Phần C). Các kết quả lý thuyết được quan sát trực tiếp: SVD ổn định hơn phân rã trị riêng theo đúng hệ số \(\kappa\); SVD cắt
+cụt đạt đúng cận Eckart–Young; bộ tự mã hóa tuyến tính hội tụ về không gian con PCA; tốc độ hội tụ của lặp lũy thừa khớp tỉ số
+\((\sigma_{k+1}/\sigma_k)^2\); phép chiếu ngẫu nhiên giữ khoảng cách tốt hơn nhiều so với chặn của bổ đề Johnson–Lindenstrauss.
+
+Ở Phần D, PCA với \(T^2\) và SPE là mô hình tốt nhất trong bốn mô hình chỉ học trên dữ liệu bình thường. Mất cân bằng được phát hiện hoàn
+toàn sau khoảng 4\,s; lỏng chân đế và cọ xát là lỗi nhẹ, chỉ được phát hiện tốt khi mỗi tốc độ có mô hình riêng (AUROC \(0{,}994\)). Giới hạn
+kiểm soát lý thuyết — đúng trên dữ liệu Gauss mô phỏng (A.4, B.6) — cho tỉ lệ báo động giả gấp khoảng 15 lần mục tiêu trên dữ liệu thật
+vì các giả thiết của B.6 không còn thỏa; ngưỡng thực nghiệm cùng quy tắc ba cửa sổ liên tiếp khắc phục được điều này. Kiểm định ngoài trên
+CWRU xác nhận hai kết luận: mô hình không ngoại suy được sang chế độ vận hành chưa gặp, và cảm biến khoảng 100\,Hz không đủ cho lỗi ổ lăn.
+
+\textbf{Hạn chế.} Một quạt, một điện thoại, một vị trí gắn; mỗi điều kiện chỉ một phiên ba phút nên đánh giá theo khối thời gian lạc quan
+hơn đánh giá trên phiên độc lập; dữ liệu ghi trong ba ngày nên một phần khác biệt có thể do gắn lại cảm biến; mỗi lỗi chỉ một mức độ; độ
+trễ đo trên chuỗi ghép thay vì lỗi xuất hiện trong lúc chạy.
+
+\textbf{Hướng phát triển.} Ghi thêm nhiều phiên bình thường cho mỗi tốc độ ở các lần gắn khác nhau để đánh giá theo phiên; ghi phiên
+chuyển tiếp bình thường \(\to\) lỗi để đo độ trễ thật; dùng PCA tăng dần (A.2) để mô hình thích nghi chậm theo thời gian; thử phổ thô
+nhiều chiều với SVD ngẫu nhiên; thử bộ tự mã hóa phi tuyến; dùng cảm biến có tần số lấy mẫu kHz cho lỗi ổ lăn.
+
+%======================================================================== TÀI LIỆU THAM KHẢO
+\begin{thebibliography}{99}\small
+\bibitem{baldi} P.~Baldi, K.~Hornik. Neural networks and principal component analysis: Learning from examples without local minima. \emph{Neural Networks}, 2(1):53–58, 1989.
+\bibitem{box} G.~E.~P.~Box. Some theorems on quadratic forms applied in the study of analysis of variance problems, I. \emph{Annals of Mathematical Statistics}, 25(2):290–302, 1954.
+\bibitem{cwru} Case Western Reserve University Bearing Data Center. \url{https://engineering.case.edu/bearingdatacenter}. Bản chuyển \code{.npz} dùng trong đề tài: \url{https://github.com/srigas/CWRU_Bearing_NumPy}.
+\bibitem{dasgupta} S.~Dasgupta, A.~Gupta. An elementary proof of a theorem of Johnson and Lindenstrauss. \emph{Random Structures \& Algorithms}, 22(1):60–65, 2003.
+\bibitem{eckart} C.~Eckart, G.~Young. The approximation of one matrix by another of lower rank. \emph{Psychometrika}, 1(3):211–218, 1936.
+\bibitem{fan} K.~Fan. On a theorem of Weyl concerning eigenvalues of linear transformations I. \emph{Proceedings of the National Academy of Sciences}, 35(11):652–655, 1949.
+\bibitem{gebru} T.~Gebru và cộng sự. Datasheets for datasets. \emph{Communications of the ACM}, 64(12):86–92, 2021.
+\bibitem{halko} N.~Halko, P.-G.~Martinsson, J.~A.~Tropp. Finding structure with randomness: Probabilistic algorithms for constructing approximate matrix decompositions. \emph{SIAM Review}, 53(2):217–288, 2011.
+\bibitem{jackson} J.~E.~Jackson, G.~S.~Mudholkar. Control procedures for residuals associated with principal component analysis. \emph{Technometrics}, 21(3):341–349, 1979.
+\bibitem{mitchell} M.~Mitchell và cộng sự. Model cards for model reporting. \emph{Proceedings of FAT* '19}, 2019.
+\bibitem{phyphox} phyphox — Physical Phone Experiments, RWTH Aachen University. \url{https://phyphox.org}.
+\bibitem{scholkopf} B.~Schölkopf, A.~Smola, K.-R.~Müller. Nonlinear component analysis as a kernel eigenvalue problem. \emph{Neural Computation}, 10(5):1299–1319, 1998.
+\bibitem{smith} W.~A.~Smith, R.~B.~Randall. Rolling element bearing diagnostics using the Case Western Reserve University data: A benchmark study. \emph{Mechanical Systems and Signal Processing}, 64–65:100–131, 2015.
+\end{thebibliography}
+
+%======================================================================== PHỤ LỤC
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+\section{Thẻ dữ liệu (tóm tắt \texttt{DATASHEET.md})}
+\textbf{Động cơ.} Bộ dữ liệu nhỏ, có kiểm soát để đánh giá phát hiện bất thường của thiết bị quay khi chỉ học trên dữ liệu bình thường;
+do nhóm Đề tài 8 tạo cho bài tập lớn, không có tài trợ.
+
+\textbf{Thành phần.} 12 phiên, mỗi phiên 180\,s gia tốc ba trục (đã loại trọng lực) ở 99,86–99,87\,Hz: 3 tốc độ \(\times\) 4 trạng thái
+(bình thường, mất cân bằng, lỏng chân đế, cọ xát). Nhãn gán theo cấu hình đặt trước khi ghi, không do người phán đoán. Sau tiền xử lý:
+1830 cửa sổ \(\times\) 45 đặc trưng. Không chứa thông tin cá nhân.
+
+\textbf{Thu thập.} Quạt điện gia dụng [hãng, model, số cánh — cần điền]; iPhone (\code{iPhone17,2}, iOS 27.2.1), phyphox 1.2.1, thí nghiệm
+\emph{Acceleration without g}; điện thoại gắn cố định trên thân quạt [vị trí, cách gắn, hướng trục — cần điền]. Ghi ngày 26/11, 29/11 và
+01/12/2026. Mọi thay đổi cấu hình khi đã ngắt điện, giữ nguyên lồng bảo vệ, không đưa tay hay vật vào vùng cánh quay khi quạt chạy.
+
+\textbf{Chất lượng.} Bản xuất đầu tiên của phiên ``lỏng chân đế -- tốc độ 2'' trùng từng byte với phiên tốc độ 3 nên đã được ghi lại (S12);
+tần số quay ước lượng xác nhận cách gán tốc độ của mọi phiên.
+
+\textbf{Tiền xử lý và phân phối.} File thô phyphox giữ nguyên trong \code{data/raw/} kèm MD5 trong \code{data/metadata.csv}; mọi tiền xử lý
+nằm trong mã (\code{src/partD.py}). Lưu trong kho Git của nhóm; giấy phép [cần điền]. Dữ liệu CWRU không nằm trong kho, được tải bằng
+\code{src/cwru.py}.
+
+\textbf{Mục đích và hạn chế.} Phù hợp cho nghiên cứu và giảng dạy về phát hiện bất thường trong phòng thí nghiệm; không dùng để kết luận về an
+toàn thiết bị thật. Một thiết bị, một điện thoại, lỗi mô phỏng ở một mức độ, chỉ quan sát được 0–50\,Hz.
+
+\section{Thẻ mô hình (tóm tắt \texttt{MODEL\_CARD.md})}
+\textbf{Mô hình.} \code{PCAMonitor} (Phần A.4): học trên cửa sổ bình thường, chuẩn hóa theo dữ liệu bình thường, giữ 95–99\% phương sai
+(\(k\approx29\)–37 trên 45 đặc trưng, chọn trên kiểm định); điểm bất thường \(\max(T^2/T^2_{\lim},\ \mathrm{SPE}/Q_{\lim})\); ngưỡng thực nghiệm
+là phân vị 99\% trên dữ liệu kiểm định bình thường; báo động được xác nhận khi có 3 cửa sổ liên tiếp vượt ngưỡng. Cấu hình khuyến nghị:
+mỗi tốc độ một mô hình.
+
+\textbf{Mục đích sử dụng.} Cảnh báo sớm rung bất thường cho quạt hoặc động cơ nhỏ trong phòng thí nghiệm. Ngoài phạm vi: thiết bị công
+nghiệp chưa thu dữ liệu bình thường riêng, mọi quyết định an toàn, chẩn đoán loại lỗi, lỗi ổ lăn với cảm biến khoảng 100\,Hz.
+
+\textbf{Yếu tố ảnh hưởng.} Tốc độ quay (yếu tố quan trọng nhất), vị trí và cách gắn cảm biến, model điện thoại, ngày ghi.
+
+\textbf{Kết quả.} Mỗi tốc độ một mô hình: FAR \(0{,}051\pm0{,}037\), TPR mất cân bằng \(1{,}000\), lỏng chân đế \(0{,}994\pm0{,}014\), cọ xát
+\(0{,}938\pm0{,}079\), AUROC \(0{,}994\pm0{,}005\), độ trễ \(4{,}1\pm0{,}2\)\,s. Tốc độ chưa gặp: FAR \(\approx1\). CWRU 12\,kHz: TPR 1,000;
+hạ xuống 100\,Hz: TPR \(0{,}669\pm0{,}396\).
+
+\textbf{Rủi ro và khuyến nghị.} Báo động giả làm người vận hành mất niềm tin; bỏ sót lỗi có thể gây hỏng thiết bị; mô hình không thay
+thế kiểm tra an toàn. Phải học lại và đặt lại ngưỡng khi đổi thiết bị, điện thoại, vị trí gắn hoặc thêm chế độ vận hành; kết quả trên là
+cận trên lạc quan vì chưa đánh giá trên phiên ghi độc lập.
+
+\section{Cấu trúc kho mã và cách tái lập}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\normalfont Đường dẫn & Nội dung\\
+\midrule
+notebooks/01\_PhanA\_CaiDat.ipynb & A.1–A.4: cài đặt gốc và thí nghiệm (Mục~\ref{sec:A})\\
+notebooks/02\_PhanB\_ChungMinh.ipynb & B.1–B.6: phát biểu, chứng minh, kiểm chứng số (Mục~\ref{sec:B})\\
+notebooks/03\_PhanC\_BaiTap.ipynb & C.1–C.4 (Mục~\ref{sec:C})\\
+notebooks/04\_PhanD\_UngDung.ipynb & D.0–D.9: dữ liệu thật, bốn mô hình, độ bền tốc độ, CWRU (Mục~\ref{sec:D})\\
+src/pca\_core.py & cài đặt Phần A dùng chung (xuất nguyên văn từ notebook 1)\\
+src/partD\_starter.py & đọc CSV phyphox, đặc trưng, mô hình so sánh; \code{--demo} chạy trên tín hiệu mô phỏng\\
+src/partD.py, partD\_figures.py & quy trình đánh giá Phần D và hình\\
+src/cwru.py & tải và đánh giá trên dữ liệu CWRU\\
+data/raw/, data/meta/, data/metadata.csv & 12 phiên phyphox gốc và bảng siêu dữ liệu\\
+results/partD/, results/cwru/ & bảng kết quả dạng CSV/JSON\\
+docs/latex/ & nguồn báo cáo này: \code{BaoCao\_DeTai8.tex}, \code{b\_*.tex}, \code{c\_C1.tex}, \code{d\_PhanD.tex}, hình \code{img/}\\
+DATASHEET.md, MODEL\_CARD.md & thẻ dữ liệu, thẻ mô hình\\
+requirements.txt, run\_all.sh & môi trường và tập lệnh tái lập\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Tái lập.} \code{pip install -r requirements.txt}, sau đó \code{bash run\_all.sh} chạy lại cả bốn notebook (khoảng 6–8 phút trên CPU; lần
+đầu tải khoảng 130\,MB dữ liệu CWRU) và sinh lại mọi bảng trong \code{results/} cùng các hình \code{img/D\_*.png}. Báo cáo biên dịch bằng
+\code{xelatex BaoCao\_DeTai8.tex} (chạy hai lần). Môi trường đã kiểm tra: Python 3.13, NumPy 2.5.3, SciPy 1.18.1, scikit-learn 1.9.1,
+pandas 3.0.5, Matplotlib 3.11.2.
+
+\section{Khai báo sử dụng công cụ AI tạo sinh}
+Theo quy định của đề, nhóm khai báo phạm vi sử dụng công cụ AI tạo sinh như sau.
+
+\textbf{Công cụ.} Claude (Anthropic), qua ứng dụng Claude, gói trả phí [ghi tên gói — cần điền].
+
+\textbf{Phạm vi sử dụng AI.}
+\begin{itemize}
+\item \textbf{Tự động hóa viết mã cho Phần A, B, C và D}: cài đặt các thuật toán trong \code{src/pca\_core.py}; các ô kiểm chứng số
+trong ba notebook đầu; quy trình xử lý dữ liệu và đánh giá Phần D (\code{src/partD.py}, \code{src/partD\_figures.py}, \code{src/cwru.py},
+notebook \code{04\_PhanD\_UngDung.ipynb}).
+\item \textbf{Soạn thảo LaTeX}: chuyển nội dung, kết quả và hình từ các notebook của nhóm thành báo cáo này, cùng
+\code{DATASHEET.md} và \code{MODEL\_CARD.md}.
+\end{itemize}
+
+\textbf{Phần do nhóm thực hiện.}
+\begin{itemize}
+\item \textbf{Thiết kế và tiến hành thí nghiệm}: chọn thiết bị, cách gắn điện thoại và cách tạo ba loại lỗi; tuân thủ ba quy tắc an toàn
+của đề; ghi toàn bộ 12 phiên đo bằng phyphox trong ba buổi (26/11, 29/11, 01/12/2026). Bộ dữ liệu là dữ liệu gốc do nhóm tự thu thập,
+không lấy từ nguồn có sẵn.
+\item \textbf{Kiểm soát chất lượng dữ liệu}: khi phát hiện phiên ``lỏng chân đế -- tốc độ 2'' bị xuất trùng với phiên tốc độ 3, nhóm
+đã ghi lại phiên này và kiểm tra tần số quay của phiên mới để xác nhận đúng tốc độ.
+\item \textbf{Định hướng và ra quyết định}: chọn mô hình chính, quyết định thí nghiệm bổ sung và cách diễn giải kết quả; đặt yêu cầu,
+rà soát và yêu cầu sửa các phần do AI tạo ra.
+\item \textbf{Kiểm chứng}: chạy lại toàn bộ notebook trên máy của nhóm (\code{bash run\_all.sh}, \code{SEED = 42}), đối chiếu kết quả
+với \code{scikit-learn} và với các bảng trong báo cáo; các con số của Phần D được đối chiếu tự động với \code{results/partD/*.csv} và
+\code{results/cwru/*.csv}.
+\item \textbf{Đọc hiểu và tự trình bày lại}: mỗi thành viên đọc hiểu toàn bộ mã nguồn và chứng minh, tự trình bày lại được ít nhất các
+chứng minh B.1, B.2 và giải thích \code{PCAMonitor}; quản lý kho mã nguồn Git của nhóm.
+\end{itemize}
+
+\textbf{Phân công trong nhóm.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Thành viên & Phụ trách chính\\
+\midrule
+Tạ Trọng Dũng (232630979) & [cần điền]\\
+Nguyễn Thành Đạt (232600983) & [cần điền]\\
+Bùi Hùng Anh (232600967) & [cần điền]\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Cam kết.} Nhóm chịu trách nhiệm về toàn bộ nội dung báo cáo và mã nguồn; mọi thành viên sẵn sàng trả lời vấn đáp về bất kỳ chứng minh
+hay đoạn mã nào.
+
+\end{document}

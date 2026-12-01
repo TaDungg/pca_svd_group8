@@ -23,6 +23,7 @@ import json
 import os
 import sys
 import warnings
+from typing import Any, Dict
 
 import numpy as np
 import pandas as pd
@@ -56,7 +57,7 @@ def load_recordings(meta_csv, raw_dir, fs=FS):
     meta = pd.read_csv(meta_csv)
     recs = []
     for _, row in meta.iterrows():
-        t, acc, _ = load_phyphox_csv(os.path.join(raw_dir, row["file"]))
+        t, acc, _ = load_phyphox_csv(os.path.join(raw_dir, str(row["file"])))
         t_u, acc_u = resample_uniform(t, acc, fs)
         trim = int(TRIM_SEC * fs)
         recs.append(dict(row=row, t=t_u[trim:-trim] - t_u[trim], acc=acc_u[trim:-trim]))
@@ -119,7 +120,7 @@ def build_windows(recs, fs=FS, win_sec=WIN_SEC, hop_sec=None, n_blocks=N_BLOCKS,
         f2, n2 = window_features_order(w, fs)
         keep = [i for i, n in enumerate(n2) if not n.split("_", 1)[1] in ("rms", "kurt", "crest")]
         return np.r_[f1, f2[keep]], n1 + [n2[i] for i in keep]
-    X, info = [], []
+    X, info, names = [], [], []
     for rec in recs:
         acc, row = rec["acc"], rec["row"]
         dur = len(acc) / fs
@@ -199,6 +200,7 @@ def select_and_fit(name, X, tr, va_norm, va_fault, alpha=ALPHA, grids=None):
         a = auroc(m.score(X[va_norm]), m.score(X[va_fault]))
         if best is None or a > best[0] + 1e-12:
             best = (a, hp, m)
+    assert best is not None, "lưới siêu tham số rỗng"
     a, hp, m = best
     thr = np.quantile(m.score(X[va_norm]), 1 - alpha)
     return m, hp, thr, a
@@ -467,7 +469,7 @@ def _strip(runs):
     return out
 
 
-def run(meta_csv, raw_dir, out_dir, fig_dir=None, verbose=True, quick=False):
+def run(meta_csv, raw_dir, out_dir, fig_dir=None, verbose=True, quick=False) -> Dict[str, Any]:
     """Chạy toàn bộ Phần D trên dữ liệu thật. quick=True bỏ các phân tích phụ (độ nhạy cửa sổ, đặc trưng theo bậc)."""
     warnings.filterwarnings("ignore")
     pd.set_option("display.width", 220)
@@ -508,7 +510,7 @@ def run(meta_csv, raw_dir, out_dir, fig_dir=None, verbose=True, quick=False):
     tab_ps = short_table(folds_ps)
     tab_ps.to_csv(f"{out_dir}/per_speed_models.csv", index=False)
     say("\nMô hình riêng từng tốc độ (trong phân phối):\n" + tab_ps.to_string(index=False))
-    res = dict(meta=meta, recs=recs, X=X, names=names, info=info, folds=folds, folds_ps=folds_ps,
+    res: Dict[str, Any] = dict(meta=meta, recs=recs, X=X, names=names, info=info, folds=folds, folds_ps=folds_ps,
                folds_def=folds_def, tab_def=tab_def, tab_ps=tab_ps,
                loso_base=loso_base, main=main, pca_stats=pca_stats, cons=cons, delays=delays)
     if not quick:

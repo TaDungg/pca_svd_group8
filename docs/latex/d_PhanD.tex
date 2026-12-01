@@ -1,5 +1,5 @@
 % Phần D — Ứng dụng thực tiễn: phát hiện bất thường quạt điện từ tín hiệu rung.
-% Tệp này được \input từ báo cáo chính (cần amsmath, graphicx, booktabs). Số liệu lấy từ results/partD/*.csv và
+% Tệp này được \input từ báo cáo chính (cần amsmath, graphicx, booktabs, algorithm, algpseudocode). Số liệu lấy từ results/partD/*.csv và
 % results/cwru/*.csv do notebooks/04_PhanD_UngDung.ipynb sinh ra (SEED = 42); chạy lại notebook thì cập nhật lại bảng.
 
 \subsection{Bài toán và thiết kế thí nghiệm}
@@ -47,6 +47,13 @@ xát chỉ thay đổi nhẹ phân bố năng lượng. Phiên bình thường t
 \label{fig:D_spec}
 \end{figure}
 
+\begin{figure}[h]\centering
+\includegraphics[width=0.85\linewidth]{img/D_tin_hieu.png}
+\caption{Gia tốc trục \(x\) (đã trừ trung bình) trong 5\,s đầu của bốn trạng thái ở tốc độ 3. Mất cân bằng có biên độ lớn hơn hẳn và dao
+động hình sin ở \(1\times f_r\); lỏng chân đế và cọ xát khó phân biệt bằng mắt với bình thường.}
+\label{fig:D_sig}
+\end{figure}
+
 \subsection{Tiền xử lý, đặc trưng và giao thức đánh giá}
 
 \begin{enumerate}
@@ -72,6 +79,23 @@ PCA là \(\max\!\big(T^2/T^2_{\lim},\ \mathrm{SPE}/Q_{\lim}\big)\) với \(T^2_{
 \textbf{Chỉ số.} FAR: tỉ lệ cửa sổ bình thường bị báo động; TPR: tỉ lệ cửa sổ lỗi bị báo động; AUROC; độ trễ: thời gian từ lúc lỗi
 bắt đầu tới cuối cửa sổ thứ \(m=3\) trong chuỗi báo động liên tiếp, đo trên chuỗi ghép [khối kiểm tra bình thường] \(\to\) [khối
 kiểm tra lỗi] cùng tốc độ.
+
+\begin{algorithm}[h]
+\caption{Kiểm định chéo theo khối thời gian cho một mô hình phát hiện bất thường}\label{alg:D_cv}
+\begin{algorithmic}[1]
+\Require Cửa sổ đặc trưng \(x_w\) kèm phiên, trạng thái, khối \(b(w)\in\{0,\dots,4\}\); lưới siêu tham số \(\mathcal H\); \(\alpha=0{,}01\)
+\For{\(i=0,\dots,4\)}
+  \State \(\mathcal T\gets\{w: b(w)=i\}\); \quad \(\mathcal V\gets\{w: b(w)=(i+1)\bmod 5\}\)
+  \State \(\mathcal D\gets\{w: \text{trạng thái}(w)=\text{bình thường},\ w\notin\mathcal T\cup\mathcal V\}\) \Comment{chỉ dữ liệu bình thường}
+  \For{mỗi \(h\in\mathcal H\)}
+    \State Huấn luyện mô hình \(m_h\) trên \(\mathcal D\); tính AUROC trên \(\mathcal V\) (bình thường và lỗi)
+  \EndFor
+  \State \(h^\star\gets\arg\max_h\) AUROC trên \(\mathcal V\); \(\tau\gets\) phân vị \(1-\alpha\) của điểm \(m_{h^\star}\) trên phần bình thường của \(\mathcal V\)
+  \State Báo động tại \(w\in\mathcal T\) khi điểm \(>\tau\); ghi FAR, TPR từng lỗi, AUROC, độ trễ trên \(\mathcal T\)
+\EndFor
+\State \Return trung bình \(\pm\) độ lệch chuẩn của các chỉ số trên 5 phần gập
+\end{algorithmic}
+\end{algorithm}
 
 \subsection{Kết quả chính}
 
@@ -106,6 +130,18 @@ Rừng cô lập & 0{,}066 \(\pm\) 0{,}059 & 1{,}000 & 0{,}366 \(\pm\) 0{,}115 &
 \caption{FAR, TPR từng lỗi và AUROC của bốn mô hình (trung bình \(\pm\) độ lệch chuẩn, 5 phần gập).}
 \label{fig:D_bars}
 \end{figure}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{img/D_pca_toa_do.png}
+\caption{Trái: tọa độ mọi cửa sổ trên hai thành phần chính của PCA học từ dữ liệu bình thường (thang symlog). Phải: tỉ lệ phương sai tích
+lũy của 45 đặc trưng chuẩn hóa; giữ 90\%, 95\%, 99\% phương sai cần lần lượt 24, 29, 36 thành phần.}
+\label{fig:D_scores}
+\end{figure}
+
+Hình~\ref{fig:D_scores} giải thích vì sao bài toán khó: các cửa sổ mất cân bằng nằm tách hẳn, nhưng lỏng chân đế và cọ xát chồng lên
+đám dữ liệu bình thường của cùng tốc độ, trong khi ba tốc độ bình thường lại tạo ba đám tách nhau. Phổ phương sai giảm chậm (thành phần
+thứ nhất chỉ giải thích khoảng 23\%) nên cần giữ nhiều thành phần; thông tin phân biệt lỗi nhẹ nằm ở các hướng phương sai nhỏ mà SPE
+theo dõi.
 
 \textbf{Nhận xét.} (i) Mất cân bằng được mọi mô hình phát hiện toàn bộ với độ trễ tối thiểu 4\,s (đủ 3 cửa sổ). (ii) Với mô hình
 chung, PCA có AUROC cao nhất và phát hiện lỏng chân đế tốt nhất; hai lỗi nhẹ vẫn khó vì khác biệt giữa dữ liệu bình thường của ba
@@ -202,8 +238,23 @@ ngày ghi: bình thường (S08, 29/11) và lỏng chân đế (S12, 01/12) ghi 
 \label{fig:D_speed}
 \end{figure}
 
-\textbf{Độ nhạy theo độ dài cửa sổ.} Với cửa sổ 1\,s, 2\,s, 4\,s (chồng 50\%), AUROC của PCA lần lượt là \(0{,}922\pm0{,}006\),
-\(0{,}918\pm0{,}014\), \(0{,}921\pm0{,}035\): kết quả không nhạy với lựa chọn này.
+\textbf{Độ nhạy theo độ dài cửa sổ.} Bảng~\ref{tab:D_win} lặp lại thí nghiệm chính (mô hình chung) với cửa sổ 1\,s, 2\,s và 4\,s, chồng
+50\%. AUROC gần như không đổi; cửa sổ dài cho phổ mịn hơn nên TPR của PCA tăng, nhưng FAR dao động hơn vì mỗi khối kiểm định chỉ còn
+43 cửa sổ bình thường (khoảng 15 cửa sổ mỗi phiên) để đặt ngưỡng phân vị 99\%. Cửa sổ 2\,s được giữ làm mặc định.
+
+\begin{table}[h]\centering\small
+\caption{AUROC (và TPR chung) theo độ dài cửa sổ, mô hình chung, 5 phần gập.}\label{tab:D_win}
+\begin{tabular}{lccc}
+\toprule
+Mô hình & 1\,s (3750 cửa sổ) & 2\,s (1830 cửa sổ) & 4\,s (870 cửa sổ)\\
+\midrule
+PCA \(T^2\)+SPE & 0{,}922 \(\pm\) 0{,}006 (0{,}527) & 0{,}918 \(\pm\) 0{,}014 (0{,}564) & 0{,}921 \(\pm\) 0{,}035 (0{,}638)\\
+Tự mã hóa tuyến tính & 0{,}892 \(\pm\) 0{,}023 (0{,}454) & 0{,}874 \(\pm\) 0{,}015 (0{,}489) & 0{,}886 \(\pm\) 0{,}016 (0{,}554)\\
+SVM một lớp & 0{,}928 \(\pm\) 0{,}030 (0{,}555) & 0{,}895 \(\pm\) 0{,}020 (0{,}494) & 0{,}884 \(\pm\) 0{,}029 (0{,}511)\\
+Rừng cô lập & 0{,}892 \(\pm\) 0{,}043 (0{,}434) & 0{,}840 \(\pm\) 0{,}035 (0{,}417) & 0{,}796 \(\pm\) 0{,}039 (0{,}374)\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Kiểm định ngoài trên dữ liệu ổ lăn CWRU}
 
@@ -235,6 +286,24 @@ hiện tượng ở quạt (FAR \(=1\) dù tốc độ chỉ khác 1--4\%). Khi 
 và FAR tăng lên 0{,}11: các tần số đặc trưng của lỗi ổ lăn (BPFO \(\approx3{,}6\times\), BPFI \(\approx5{,}4\times\) tần số trục,
 tức 107--162\,Hz) và vùng cộng hưởng kHz nằm ngoài dải 50\,Hz. Điện thoại phù hợp với lỗi tần số thấp (mất cân bằng, lỏng, lệch trục)
 nhưng không đủ cho lỗi ổ lăn giai đoạn sớm.
+
+\begin{table}[h]\centering\small
+\caption{CWRU: tỉ lệ phát hiện theo loại lỗi khi hạ tần số lấy mẫu (trung bình 5 phần gập).}\label{tab:D_cwru_fs}
+\begin{tabular}{llccccc}
+\toprule
+\(f_s\) & Mô hình & FAR & Vòng trong & Bi & Vòng ngoài @6:00 & AUROC\\
+\midrule
+12\,kHz & PCA \(T^2\)+SPE & 0{,}021 & 1{,}000 & 1{,}000 & 1{,}000 & 1{,}000\\
+ & SVM một lớp & 0{,}024 & 1{,}000 & 1{,}000 & 1{,}000 & 1{,}000\\
+2\,kHz & PCA \(T^2\)+SPE & 0{,}021 & 0{,}992 & 0{,}999 & 1{,}000 & 1{,}000\\
+ & SVM một lớp & 0{,}029 & 0{,}996 & 1{,}000 & 1{,}000 & 1{,}000\\
+400\,Hz & PCA \(T^2\)+SPE & 0{,}016 & 0{,}835 & 0{,}899 & 0{,}882 & 0{,}989\\
+ & SVM một lớp & 0{,}029 & 0{,}906 & 0{,}956 & 0{,}897 & 0{,}992\\
+100\,Hz & PCA \(T^2\)+SPE & 0{,}112 & 0{,}593 & 0{,}738 & 0{,}677 & 0{,}949\\
+ & SVM một lớp & 0{,}063 & 0{,}779 & 0{,}795 & 0{,}783 & 0{,}967\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[h]\centering
 \includegraphics[width=0.85\linewidth]{img/D_cwru_ha_tan_so.png}
