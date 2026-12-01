@@ -1,0 +1,15 @@
+# môi trường ảo
+pca/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+# dữ liệu ngoài, tải bằng src/cwru.py
+data/cwru/
+# tệp tạm LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz

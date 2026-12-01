@@ -1,0 +1,256 @@
+% Phần D — Ứng dụng thực tiễn: phát hiện bất thường quạt điện từ tín hiệu rung.
+% Tệp này được \input từ báo cáo chính (cần amsmath, graphicx, booktabs). Số liệu lấy từ results/partD/*.csv và
+% results/cwru/*.csv do notebooks/04_PhanD_UngDung.ipynb sinh ra (SEED = 42); chạy lại notebook thì cập nhật lại bảng.
+
+\subsection{Bài toán và thiết kế thí nghiệm}
+
+Mục tiêu: phát hiện sớm rung bất thường của thiết bị quay khi \emph{chỉ có dữ liệu vận hành bình thường} để huấn luyện ---
+đúng tình huống của giám sát tình trạng trong công nghiệp. Mô hình chính là PCA với hai thống kê giám sát \(T^2\) Hotelling và
+SPE (Phần A.4), so sánh với bộ tự mã hóa tuyến tính (A.3), SVM một lớp và rừng cô lập.
+
+\textbf{Thiết bị và cảm biến.} Một quạt điện gia dụng có 3 nấc tốc độ; điện thoại iPhone (\texttt{iPhone17,2}) gắn cố định lên
+thân quạt; ứng dụng phyphox 1.2.1 ghi gia tốc ba trục (thí nghiệm \emph{Acceleration without g}) ở tần số cao nhất ứng dụng cho
+phép. Tần số lấy mẫu thực tế 99{,}86--99{,}87\,Hz ở mọi phiên, nên dải quan sát được là 0--50\,Hz.
+
+\textbf{Ma trận điều kiện.} Bốn trạng thái \(\times\) ba tốc độ, mỗi phiên 180\,s: bình thường; \emph{mất cân bằng} (gắn khối
+lượng nhỏ lên cánh); \emph{lỏng chân đế}; \emph{cọ xát} nhẹ. Mọi thay đổi cấu hình thực hiện khi quạt đã ngắt điện, giữ nguyên lồng
+bảo vệ, không đưa tay hay vật vào vùng cánh quay khi quạt chạy.
+
+\textbf{Kiểm tra chất lượng.} Bản xuất đầu tiên của thư mục ``lỏng chân đế -- tốc độ 2'' trùng từng byte với ``-- tốc độ 3''
+(cùng thời điểm bắt đầu). Phiên tốc độ 2 được ghi lại ngày 01/12 (S12); tần số quay của nó (18{,}3\,Hz) gần bình thường tốc độ 2,
+qua đó xác nhận bản cũ (S07, 19{,}9\,Hz) là tốc độ 3. Bộ dữ liệu đủ 12 phiên, ghi trong ba ngày: 26/11, 29/11 (bình thường tốc độ 2,
+cọ xát) và 01/12 (lỏng chân đế tốc độ 2). Tần số quay ước lượng từ đỉnh phổ (Bảng~\ref{tab:D_meta}) cho thấy khối lượng gắn thêm
+làm quạt chậm lại.
+
+\begin{table}[h]\centering\small
+\caption{Các phiên ghi (\texttt{data/metadata.csv}). \(f_r\): tần số quay ước lượng; RMS: độ lệch chuẩn gia tốc ba trục.}
+\label{tab:D_meta}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccl}
+\toprule
+Phiên & Trạng thái & Tốc độ & Ngày & \(f_r\) (Hz) & RMS \(x,y,z\) (m/s\(^2\))\\
+\midrule
+S01 & bình thường & 1 & 26/11 & 14{,}36 & 0{,}449 / 0{,}065 / 0{,}254\\
+S02 & bình thường & 3 & 26/11 & 19{,}43 & 0{,}096 / 0{,}038 / 0{,}120\\
+S08 & bình thường & 2 & 29/11 & 17{,}99 & 0{,}121 / 0{,}038 / 0{,}158\\
+S03--S05 & mất cân bằng & 1, 2, 3 & 26/11 & 13{,}56; 15{,}95; 17{,}89 & 0{,}87--3{,}57 / 0{,}31--0{,}71 / 1{,}15--1{,}30\\
+S06, S12, S07 & lỏng chân đế & 1, 2, 3 & 26/11; 01/12; 26/11 & 16{,}58; 18{,}31; 19{,}89 & 0{,}11--0{,}20 / 0{,}05--0{,}08 / 0{,}12--0{,}13\\
+S09--S11 & cọ xát & 1, 2, 3 & 29/11 & 15{,}53; 18{,}04; 19{,}75 & 0{,}16--0{,}40 / 0{,}05--0{,}10 / 0{,}12--0{,}17\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{img/D_pho_rung.png}
+\caption{Phổ Welch (cộng ba trục). Mất cân bằng tạo đỉnh \(1\times\), \(2\times f_r\) mạnh gấp \(\sim10^3\) lần; lỏng chân đế và cọ
+xát chỉ thay đổi nhẹ phân bố năng lượng. Phiên bình thường tốc độ 1 có cộng hưởng 40--45\,Hz.}
+\label{fig:D_spec}
+\end{figure}
+
+\subsection{Tiền xử lý, đặc trưng và giao thức đánh giá}
+
+\begin{enumerate}
+\item Nội suy tuyến tính về lưới đều 100\,Hz; bỏ 10\,s đầu và cuối \(\Rightarrow\) 160\,s/phiên.
+\item Cửa sổ 2\,s (độ phân giải 0{,}5\,Hz), bước 1\,s. Mỗi trục: trừ trung bình; RMS; độ nhọn
+\(\frac1N\sum x_t^4/\mathrm{RMS}^4\); hệ số đỉnh \(\max|x_t|/\mathrm{RMS}\), \(\log_{10}\) năng lượng phổ (cửa sổ Hann) trong 12 dải log từ 2 đến 50\,Hz
+\(\Rightarrow\) \(d=45\) đặc trưng; tổng cộng 1830 cửa sổ.
+\item Chuẩn hóa theo thống kê của dữ liệu huấn luyện bình thường (PCA trên ma trận tương quan, theo C.2).
+\end{enumerate}
+
+\textbf{Chia dữ liệu.} Mỗi điều kiện chỉ có một phiên, nên không thể chia train/test theo phiên. Mỗi phiên được chia thành 5 khối
+thời gian liên tiếp 32\,s; cửa sổ vắt qua biên khối bị loại để hai khối không chia sẻ mẫu. Phần gập \(i\in\{0,\dots,4\}\):
+\emph{kiểm tra} = khối \(i\) của mọi phiên; \emph{kiểm định} = khối \((i+1)\bmod5\); \emph{huấn luyện} = ba khối còn lại của các
+phiên bình thường. Kết quả báo cáo dạng trung bình \(\pm\) độ lệch chuẩn trên 5 phần gập.
+
+\textbf{Ngưỡng và siêu tham số.} Mọi mô hình dùng chung một quy tắc: ngưỡng là phân vị \(1-\alpha\), \(\alpha=0{,}01\), của điểm bất
+thường trên khối kiểm định bình thường. Siêu tham số (PCA: tỉ lệ phương sai giữ lại \(\{0{,}7;0{,}8;0{,}9;0{,}95;0{,}99\}\); tự mã
+hóa: \(k\in\{2,3,5,8,12\}\); SVM một lớp: \(\nu,\gamma\); rừng cô lập: \texttt{max\_samples}, \texttt{max\_features}) được chọn theo
+AUROC trên khối kiểm định gồm cả cửa sổ bình thường và cửa sổ lỗi; khối này không bao giờ trùng khối kiểm tra. Điểm bất thường của
+PCA là \(\max\!\big(T^2/T^2_{\lim},\ \mathrm{SPE}/Q_{\lim}\big)\) với \(T^2_{\lim}=\frac{k(n-1)(n+1)}{n(n-k)}F_{1-\alpha}(k,n-k)\) và
+\(Q_{\lim}\) theo Jackson--Mudholkar.
+
+\textbf{Chỉ số.} FAR: tỉ lệ cửa sổ bình thường bị báo động; TPR: tỉ lệ cửa sổ lỗi bị báo động; AUROC; độ trễ: thời gian từ lúc lỗi
+bắt đầu tới cuối cửa sổ thứ \(m=3\) trong chuỗi báo động liên tiếp, đo trên chuỗi ghép [khối kiểm tra bình thường] \(\to\) [khối
+kiểm tra lỗi] cùng tốc độ.
+
+\subsection{Kết quả chính}
+
+\begin{table}[h]\centering\small
+\caption{Kết quả trên 5 phần gập theo khối thời gian. (a) Một mô hình chung cho ba tốc độ; (b) mỗi tốc độ một mô hình (tốc độ cài
+đặt được biết). Độ trễ với quy tắc 3 cửa sổ liên tiếp, chỉ tính trên chuỗi được phát hiện.}
+\label{tab:D_main}
+\setlength{\tabcolsep}{4pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Mô hình & FAR & TPR mất cân bằng & TPR lỏng chân đế & TPR cọ xát & AUROC & Độ trễ (s)\\
+\midrule
+\multicolumn{7}{l}{\emph{(a) Mô hình chung}}\\
+PCA \(T^2\)+SPE, giới hạn lý thuyết & 0{,}154 \(\pm\) 0{,}061 & 1{,}000 & 0{,}714 \(\pm\) 0{,}034 & 0{,}796 \(\pm\) 0{,}078 & --- & ---\\
+PCA \(T^2\)+SPE, ngưỡng thực nghiệm & 0{,}015 \(\pm\) 0{,}013 & 1{,}000 & 0{,}430 \(\pm\) 0{,}152 & 0{,}264 \(\pm\) 0{,}226 & \textbf{0{,}918 \(\pm\) 0{,}014} & 6{,}6 \(\pm\) 1{,}2\\
+Tự mã hóa tuyến tính & 0{,}024 \(\pm\) 0{,}018 & 1{,}000 & 0{,}125 \(\pm\) 0{,}096 & 0{,}352 \(\pm\) 0{,}171 & 0{,}874 \(\pm\) 0{,}015 & 5{,}6 \(\pm\) 2{,}4\\
+SVM một lớp & 0{,}020 \(\pm\) 0{,}014 & 1{,}000 & 0{,}099 \(\pm\) 0{,}057 & 0{,}391 \(\pm\) 0{,}124 & 0{,}895 \(\pm\) 0{,}020 & 4{,}9 \(\pm\) 0{,}7\\
+Rừng cô lập & 0{,}064 \(\pm\) 0{,}059 & 1{,}000 & 0{,}082 \(\pm\) 0{,}098 & 0{,}176 \(\pm\) 0{,}172 & 0{,}840 \(\pm\) 0{,}035 & 5{,}3 \(\pm\) 1{,}4\\
+\midrule
+\multicolumn{7}{l}{\emph{(b) Mô hình riêng từng tốc độ}}\\
+PCA \(T^2\)+SPE & 0{,}051 \(\pm\) 0{,}037 & 1{,}000 & \textbf{0{,}994 \(\pm\) 0{,}014} & \textbf{0{,}938 \(\pm\) 0{,}079} & \textbf{0{,}994 \(\pm\) 0{,}005} & 4{,}1 \(\pm\) 0{,}2\\
+Tự mã hóa tuyến tính & 0{,}046 \(\pm\) 0{,}045 & 1{,}000 & 0{,}974 \(\pm\) 0{,}042 & 0{,}884 \(\pm\) 0{,}072 & 0{,}993 \(\pm\) 0{,}004 & 4{,}8 \(\pm\) 1{,}1\\
+SVM một lớp & 0{,}053 \(\pm\) 0{,}042 & 1{,}000 & 0{,}890 \(\pm\) 0{,}131 & 0{,}778 \(\pm\) 0{,}079 & 0{,}983 \(\pm\) 0{,}009 & 4{,}3 \(\pm\) 0{,}4\\
+Rừng cô lập & 0{,}066 \(\pm\) 0{,}059 & 1{,}000 & 0{,}366 \(\pm\) 0{,}115 & 0{,}389 \(\pm\) 0{,}140 & 0{,}882 \(\pm\) 0{,}040 & 5{,}9 \(\pm\) 1{,}5\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{img/D_so_sanh_mo_hinh.png}
+\caption{FAR, TPR từng lỗi và AUROC của bốn mô hình (trung bình \(\pm\) độ lệch chuẩn, 5 phần gập).}
+\label{fig:D_bars}
+\end{figure}
+
+\textbf{Nhận xét.} (i) Mất cân bằng được mọi mô hình phát hiện toàn bộ với độ trễ tối thiểu 4\,s (đủ 3 cửa sổ). (ii) Với mô hình
+chung, PCA có AUROC cao nhất và phát hiện lỏng chân đế tốt nhất; hai lỗi nhẹ vẫn khó vì khác biệt giữa dữ liệu bình thường của ba
+tốc độ lớn hơn khác biệt do lỗi gây ra (RMS trục \(x\) của bình thường tốc độ 1 là 0{,}449, lớn gấp ba phiên lỏng chân đế tốc độ 3;
+phiên lỏng chân đế tốc độ 2 còn rung nhẹ hơn cả bình thường tốc độ 2).
+(iii) Mô hình riêng từng tốc độ đưa AUROC của PCA lên 0{,}994, TPR lỏng chân đế lên 0{,}994 và cọ xát lên 0{,}938; tự mã hóa tuyến
+tính gần như ngang PCA, phù hợp B.3. (iv) Rừng cô lập kém nhất: lỗi nhẹ thể hiện qua tương quan giữa các đặc trưng bị phá vỡ, điều
+SPE đo trực tiếp còn phép cô lập theo từng trục thì không. (v) Siêu tham số chọn trên kiểm định là 95--99\% phương sai
+(\(k=29\)--37); cấu hình mặc định 90\% (không dùng dữ liệu lỗi) cho AUROC \(0{,}888\pm0{,}017\).
+
+\subsection{Giới hạn lý thuyết, vai trò của \texorpdfstring{\(T^2\)}{T2} và SPE}
+
+\begin{table}[h]\centering\small
+\caption{PCA (mô hình chung): FAR và TPR của từng thống kê.}
+\label{tab:D_T2SPE}
+\begin{tabular}{lcccc}
+\toprule
+Thống kê & FAR & mất cân bằng & lỏng chân đế & cọ xát\\
+\midrule
+\(T^2\), ngưỡng thực nghiệm & 0{,}022 \(\pm\) 0{,}016 & 1{,}000 & 0{,}069 \(\pm\) 0{,}051 & 0{,}314 \(\pm\) 0{,}120\\
+SPE, ngưỡng thực nghiệm & 0{,}020 \(\pm\) 0{,}018 & 1{,}000 & 0{,}428 \(\pm\) 0{,}150 & 0{,}237 \(\pm\) 0{,}219\\
+\(T^2\), giới hạn \(F\) & 0{,}051 \(\pm\) 0{,}044 & & & \\
+SPE, giới hạn Jackson--Mudholkar & 0{,}138 \(\pm\) 0{,}079 & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Giới hạn lý thuyết cho FAR \(\approx0{,}15\), gấp khoảng 15 lần \(\alpha\). B.6 chứng minh \(T^2\sim\chi^2_k\) khi dữ liệu chuẩn, độc
+lập và hiệp phương sai đã biết; ở đây cả ba giả thiết đều không thỏa: đặc trưng log-năng lượng, độ nhọn, hệ số đỉnh không chuẩn;
+cửa sổ chồng 50\% nên tương quan theo thời gian; hiệp phương sai ước lượng từ khoảng 280 cửa sổ với \(k\approx33\). SPE lệch nhiều
+hơn \(T^2\) vì xấp xỉ Jackson--Mudholkar dựa trên các trị riêng nhỏ nhất, vốn được ước lượng kém nhất. Ngưỡng thực nghiệm đưa FAR về
+gần \(\alpha\). Lỏng chân đế chủ yếu bị SPE phát hiện (tổ hợp đặc trưng mới, nằm ngoài không gian con chính), còn cọ xát bị \(T^2\)
+phát hiện nhiều hơn một chút (thay đổi biên độ theo các hướng đã có). Biểu đồ đóng góp SPE (Hình~\ref{fig:D_contrib}) chỉ ra đặc
+trưng bất thường: RMS và các dải gần \(1\times\), \(2\times f_r\) với mất cân bằng; RMS trục \(y\) và các dải gần 50\,Hz với lỏng
+chân đế và cọ xát.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{img/D_bieu_do_kiem_soat.png}
+\caption{Biểu đồ kiểm soát \(T^2\) và SPE trên chuỗi ghép bình thường \(\to\) lỗi (tốc độ 3, phần gập 0). Đường chấm: giới hạn lý
+thuyết; đường gạch: giới hạn thực nghiệm 99\%.}
+\label{fig:D_cc}
+\end{figure}
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{img/D_dong_gop_SPE.png}
+\caption{Đóng góp trung bình của từng đặc trưng vào SPE (\(\log_{10}\)), khối kiểm tra phần gập 0.}
+\label{fig:D_contrib}
+\end{figure}
+
+\subsection{Quy tắc \texorpdfstring{\(m\)}{m} báo động liên tiếp}
+
+Khi chỉ xác nhận báo động sau \(m\) cửa sổ liên tiếp vượt ngưỡng, FAR của PCA giảm từ 0{,}015 (\(m=1\)) xuống 0{,}004 (\(m=2\)) và
+bằng 0 từ \(m=3\); độ trễ trung bình tăng từ 4{,}5\,s lên 6{,}6\,s (\(m=3\)) và 9{,}7\,s (\(m=6\)), đồng thời tỉ lệ chuỗi lỗi nhẹ
+không được xác nhận trong 31\,s tăng từ 0{,}16 lên 0{,}47 (Hình~\ref{fig:D_m}). Chọn \(m=3\).
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.85\linewidth]{img/D_m_lien_tiep.png}
+\caption{FAR sau xác nhận và độ trễ phát hiện theo \(m\).}
+\label{fig:D_m}
+\end{figure}
+
+\subsection{Độ bền khi tốc độ quay thay đổi}
+
+Ba kịch bản: \emph{đã thấy} tốc độ (kết quả mục trước, tách theo tốc độ kiểm tra); \emph{bỏ một tốc độ}: học và chọn siêu tham số
+trên hai tốc độ, kiểm tra toàn bộ dữ liệu của tốc độ còn lại (5 lần với khối kiểm định khác nhau); và \emph{đặc trưng theo bậc}:
+năng lượng quanh \(0{,}5\times,1\times,1{,}5\times,2\times f_r\) với \(f_r\) ước lượng mỗi cửa sổ, cùng năng lượng còn lại, RMS, độ
+nhọn, hệ số đỉnh (24 đặc trưng).
+
+\begin{table}[h]\centering\small
+\caption{PCA \(T^2\)+SPE theo tốc độ kiểm tra: FAR / AUROC (trung bình 5 lần).}
+\label{tab:D_speed}
+\begin{tabular}{lccc}
+\toprule
+Kịch bản & Tốc độ 1 & Tốc độ 2 & Tốc độ 3\\
+\midrule
+Đã thấy -- mô hình chung & 0{,}040 / 0{,}966 & 0{,}006 / 0{,}840 & 0{,}000 / 0{,}960\\
+Đã thấy -- mô hình riêng từng tốc độ & 0{,}040 / 0{,}994 & 0{,}084 / 0{,}989 & 0{,}027 / 1{,}000\\
+Đã thấy -- đặc trưng theo bậc & 0{,}053 / 0{,}870 & 0{,}000 / 0{,}895 & 0{,}000 / 0{,}983\\
+Chưa thấy -- dải tần cố định & 1{,}000 / 0{,}471 & 0{,}978 / 0{,}777 & 0{,}109 / 0{,}696\\
+Chưa thấy -- đặc trưng theo bậc & 1{,}000 / 0{,}364 & 1{,}000 / 0{,}854 & 0{,}788 / 0{,}643\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Khi tốc độ kiểm tra chưa có trong dữ liệu huấn luyện, gần như mọi cửa sổ bình thường ở tốc độ 1 và 2 bị báo động: mô hình coi chế
+độ vận hành mới là bất thường. Đặc trưng theo bậc không khắc phục được, vì ở quạt thật cả biên độ các bậc và đỉnh cộng hưởng cố định
+40--45\,Hz đều đổi theo tốc độ, không chỉ vị trí đỉnh. Biện pháp hiệu quả là mô hình riêng cho mỗi chế độ vận hành (AUROC
+0{,}989--1{,}000), với điều kiện chế độ được biết và có dữ liệu bình thường cho mọi chế độ. Kết quả ở tốc độ 2 có thể lẫn hiệu ứng
+ngày ghi: bình thường (S08, 29/11) và lỏng chân đế (S12, 01/12) ghi khác ngày với nhau và với tốc độ 1, 3.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\linewidth]{img/D_do_ben_toc_do.png}
+\caption{AUROC và FAR theo tốc độ kiểm tra cho các kịch bản độ bền (PCA và SVM một lớp).}
+\label{fig:D_speed}
+\end{figure}
+
+\textbf{Độ nhạy theo độ dài cửa sổ.} Với cửa sổ 1\,s, 2\,s, 4\,s (chồng 50\%), AUROC của PCA lần lượt là \(0{,}922\pm0{,}006\),
+\(0{,}918\pm0{,}014\), \(0{,}921\pm0{,}035\): kết quả không nhạy với lựa chọn này.
+
+\subsection{Kiểm định ngoài trên dữ liệu ổ lăn CWRU}
+
+Dữ liệu của Case Western Reserve University Bearing Data Center (Smith \& Randall, 2015): động cơ 2\,HP, gia tốc kế đầu dẫn động
+(DE) và đầu quạt (FE), 4 mức tải 0--3\,HP (1797--1730 vòng/phút); bình thường và lỗi điểm vòng trong, bi, vòng ngoài (6:00) với
+đường kính 0{,}007\(''\), 0{,}014\(''\), 0{,}021\(''\), lấy mẫu 12\,kHz (40 bản ghi). Dữ liệu bình thường được thu ở 48\,kHz nên được
+lọc chống chồng phổ và hạ về 12\,kHz. Cùng quy trình đặc trưng (2 kênh, 30 đặc trưng, cửa sổ 2048 mẫu), cùng giao thức 5 khối,
+siêu tham số mặc định, không tinh chỉnh trên lỗi CWRU.
+
+\begin{table}[h]\centering\small
+\caption{Kiểm định ngoài CWRU (PCA \(T^2\)+SPE; ba mô hình còn lại cho kết quả tương tự ở 12\,kHz).}
+\label{tab:D_cwru}
+\begin{tabular}{lccc}
+\toprule
+Kịch bản & FAR & TPR (mọi loại, mọi đường kính) & AUROC\\
+\midrule
+12\,kHz, cả 4 mức tải & 0{,}021 \(\pm\) 0{,}007 & 1{,}000 & 1{,}000\\
+Tải 3\,HP chưa thấy (học tải 0--2) & 1{,}000 & 1{,}000 & 1{,}000\\
+Hạ xuống 2\,kHz & 0{,}021 \(\pm\) 0{,}015 & 0{,}997 \(\pm\) 0{,}003 & 1{,}000\\
+Hạ xuống 400\,Hz & 0{,}016 \(\pm\) 0{,}016 & 0{,}872 \(\pm\) 0{,}081 & 0{,}989 \(\pm\) 0{,}005\\
+Hạ xuống 100\,Hz (mức điện thoại) & 0{,}112 \(\pm\) 0{,}116 & 0{,}669 \(\pm\) 0{,}396 & 0{,}949 \(\pm\) 0{,}080\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ở 12\,kHz việc phát hiện là dễ (mọi lỗi, mọi đường kính đều bị phát hiện), phù hợp nhận định của Smith \& Randall rằng phần lớn
+bộ dữ liệu này dễ chẩn đoán; một phần có thể do dữ liệu bình thường được thu bằng hệ đo khác. Kịch bản tải chưa thấy lặp lại đúng
+hiện tượng ở quạt (FAR \(=1\) dù tốc độ chỉ khác 1--4\%). Khi hạ tần số lấy mẫu xuống 100\,Hz, tỉ lệ phát hiện còn khoảng 0{,}67
+và FAR tăng lên 0{,}11: các tần số đặc trưng của lỗi ổ lăn (BPFO \(\approx3{,}6\times\), BPFI \(\approx5{,}4\times\) tần số trục,
+tức 107--162\,Hz) và vùng cộng hưởng kHz nằm ngoài dải 50\,Hz. Điện thoại phù hợp với lỗi tần số thấp (mất cân bằng, lỏng, lệch trục)
+nhưng không đủ cho lỗi ổ lăn giai đoạn sớm.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.85\linewidth]{img/D_cwru_ha_tan_so.png}
+\caption{CWRU: tỉ lệ phát hiện và báo động giả khi hạ tần số lấy mẫu.}
+\label{fig:D_cwru}
+\end{figure}
+
+\subsection{Thảo luận chuyển giao và hạn chế}
+
+\textbf{Chuyển giao sang bơm, quạt, động cơ công nghiệp.} (1) Cảm biến: gia tốc kế công nghiệp có dải tần kHz, gắn bằng vít hoặc nam
+châm; với lỗi \(1\times/2\times\) cảm biến vài trăm Hz là đủ, với ổ lăn thì không (Bảng~\ref{tab:D_cwru}). (2) Chế độ vận hành:
+mô hình chung không ngoại suy được sang tốc độ/tải chưa thấy, nên cần mô hình theo chế độ, dùng tín hiệu tốc độ từ biến tần hoặc
+PLC, và dữ liệu bình thường cho mọi chế độ. (3) PCA \(T^2\)/SPE nhẹ (một phép nhân ma trận \(45\times k\) mỗi cửa sổ), có biểu đồ
+kiểm soát quen thuộc và biểu đồ đóng góp SPE giúp khoanh vùng nguyên nhân; nên dùng ngưỡng thực nghiệm và quy tắc \(m=3\).
+(4) Trôi theo thời gian: cập nhật bằng PCA tăng dần (A.2) chỉ trên dữ liệu đã xác nhận là bình thường.
+
+\textbf{Hạn chế.} Một quạt, một điện thoại, một vị trí gắn; mỗi điều kiện chỉ một phiên 3 phút nên đánh giá theo khối trong cùng phiên
+lạc quan hơn so với phiên mới; ba ngày ghi khác nhau có thể gây nhiễu; mỗi lỗi chỉ một mức độ;
+độ trễ đo trên chuỗi ghép chứ không phải lỗi xuất hiện trong lúc chạy; siêu tham số chọn có dùng khối kiểm định của phiên lỗi.

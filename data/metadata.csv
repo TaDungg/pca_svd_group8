@@ -1,0 +1,13 @@
+file,session_id,state,speed,date,start_time,duration_s,n_samples,fs_hz,f_rot_hz,rms_xyz,source_folder,md5,note
+S01_normal_v1.csv,S01,normal,1,2026-11-26,22:12:40,180.0,17976,99.87,14.36,0.449 0.065 0.254,Số 1 bình thường,eeb04ccb94dd,
+S02_normal_v3.csv,S02,normal,3,2026-11-26,22:23:01,180.0,17977,99.87,19.43,0.096 0.038 0.120,Số 3 bình thường,6ed97849d266,
+S03_imbalance_v1.csv,S03,imbalance,1,2026-11-26,22:40:36,180.0,17978,99.87,13.56,0.871 0.312 1.245,Số 1 mất cân bằng,af28684c06b9,
+S04_imbalance_v2.csv,S04,imbalance,2,2026-11-26,22:44:34,180.0,17978,99.87,15.95,1.174 0.406 1.152,Số 2 mất cân bằng,40604d5a0301,
+S05_imbalance_v3.csv,S05,imbalance,3,2026-11-26,22:48:25,180.0,17976,99.86,17.89,3.566 0.705 1.299,Số 3 mất cân bằng,01ed4531d396,
+S06_loose_v1.csv,S06,loose,1,2026-11-26,23:01:27,180.0,17978,99.87,16.58,0.195 0.060 0.120,Số 1 lỏng chân đế,51a4b0fa5ddf,
+S07_loose_v3.csv,S07,loose,3,2026-11-26,23:09:33,180.0,17977,99.86,19.89,0.140 0.078 0.117,Số 3 lỏng chân đế,b41a6766a36a,"Bản xuất đầu tiên của thư mục 'Số 2 lỏng chân đế' trùng byte-với-byte với file này (cùng giờ bắt đầu 23:09:33); phiên tốc độ 2 đã được ghi lại ngày 01/12 (S12), tần số quay 18,3 Hz xác nhận file này là tốc độ 3"
+S08_normal_v2.csv,S08,normal,2,2026-11-29,21:13:06,180.0,17976,99.86,17.99,0.121 0.038 0.158,số 2 bihf thường,40c760d276ce,ghi ngày 29/11 (các phiên bình thường khác ghi ngày 26/11)
+S09_rub_v1.csv,S09,rub,1,2026-11-29,21:18:51,180.0,17977,99.86,15.53,0.399 0.101 0.170,số 1 cọ sát,ee30f1edcd03,
+S10_rub_v2.csv,S10,rub,2,2026-11-29,21:22:19,180.0,17975,99.86,18.04,0.165 0.054 0.152,số 2 cọ sát,613b7330d45b,
+S11_rub_v3.csv,S11,rub,3,2026-11-29,21:26:04,180.0,17976,99.86,19.75,0.163 0.052 0.124,số 3 cọ sát,6f46ac06ad5e,
+S12_loose_v2.csv,S12,loose,2,2026-12-01,21:54:52,180.0,17978,99.87,18.31,0.109 0.047 0.134,Số 2 lỏng chân đế,c0f1681c3445,ghi lại ngày 01/12 (bản xuất ngày 26/11 của thư mục này trùng với S07)

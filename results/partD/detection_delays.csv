@@ -1,0 +1,181 @@
+model,fold,fault,speed,delay,delay_m1,delay_m2,delay_m3,delay_m4,delay_m5,delay_m6
+PCA T²+SPE,0,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,0,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,0,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,0,loose,1,4.0,2.0,3.0,4.0,5.0,6.0,22.0
+PCA T²+SPE,0,loose,2,,,,,,,
+PCA T²+SPE,0,loose,3,11.0,2.0,3.0,11.0,,,
+PCA T²+SPE,0,rub,1,,7.0,8.0,,,,
+PCA T²+SPE,0,rub,2,,9.0,,,,,
+PCA T²+SPE,0,rub,3,,,,,,,
+Tự mã hóa tuyến tính,0,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,0,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,0,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,0,loose,1,,30.0,,,,,
+Tự mã hóa tuyến tính,0,loose,2,,,,,,,
+Tự mã hóa tuyến tính,0,loose,3,,11.0,,,,,
+Tự mã hóa tuyến tính,0,rub,1,8.0,6.0,7.0,8.0,9.0,10.0,
+Tự mã hóa tuyến tính,0,rub,2,,,,,,,
+Tự mã hóa tuyến tính,0,rub,3,,,,,,,
+SVM một lớp,0,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,0,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,0,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,0,loose,1,,,,,,,
+SVM một lớp,0,loose,2,,,,,,,
+SVM một lớp,0,loose,3,,10.0,11.0,,,,
+SVM một lớp,0,rub,1,6.0,2.0,5.0,6.0,7.0,8.0,9.0
+SVM một lớp,0,rub,2,8.0,6.0,7.0,8.0,9.0,,
+SVM một lớp,0,rub,3,,,,,,,
+Rừng cô lập,0,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,0,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,0,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,0,loose,1,,,,,,,
+Rừng cô lập,0,loose,2,,,,,,,
+Rừng cô lập,0,loose,3,,19.0,,,,,
+Rừng cô lập,0,rub,1,,8.0,,,,,
+Rừng cô lập,0,rub,2,,,,,,,
+Rừng cô lập,0,rub,3,,,,,,,
+PCA T²+SPE,1,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,1,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,1,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,1,loose,1,14.0,4.0,5.0,14.0,15.0,16.0,
+PCA T²+SPE,1,loose,2,,,,,,,
+PCA T²+SPE,1,loose,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,1,rub,1,4.0,2.0,3.0,4.0,5.0,6.0,15.0
+PCA T²+SPE,1,rub,2,,11.0,14.0,,,,
+PCA T²+SPE,1,rub,3,26.0,4.0,5.0,26.0,,,
+Tự mã hóa tuyến tính,1,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,1,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,1,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,1,loose,1,,4.0,5.0,,,,
+Tự mã hóa tuyến tính,1,loose,2,,,,,,,
+Tự mã hóa tuyến tính,1,loose,3,,20.0,,,,,
+Tự mã hóa tuyến tính,1,rub,1,4.0,2.0,3.0,4.0,5.0,6.0,13.0
+Tự mã hóa tuyến tính,1,rub,2,,7.0,8.0,,,,
+Tự mã hóa tuyến tính,1,rub,3,,,,,,,
+SVM một lớp,1,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,1,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,1,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,1,loose,1,,4.0,5.0,,,,
+SVM một lớp,1,loose,2,,,,,,,
+SVM một lớp,1,loose,3,,3.0,,,,,
+SVM một lớp,1,rub,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,1,rub,2,7.0,5.0,6.0,7.0,8.0,,
+SVM một lớp,1,rub,3,,,,,,,
+Rừng cô lập,1,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,1,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,1,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,1,loose,1,,4.0,5.0,,,,
+Rừng cô lập,1,loose,2,,4.0,5.0,,,,
+Rừng cô lập,1,loose,3,,2.0,3.0,,,,
+Rừng cô lập,1,rub,1,4.0,2.0,3.0,4.0,5.0,6.0,16.0
+Rừng cô lập,1,rub,2,21.0,5.0,6.0,21.0,,,
+Rừng cô lập,1,rub,3,,,,,,,
+PCA T²+SPE,2,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,2,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,2,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,2,loose,1,8.0,2.0,3.0,8.0,9.0,10.0,11.0
+PCA T²+SPE,2,loose,2,,,,,,,
+PCA T²+SPE,2,loose,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,2,rub,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,2,rub,2,17.0,3.0,16.0,17.0,,,
+PCA T²+SPE,2,rub,3,5.0,3.0,4.0,5.0,6.0,7.0,8.0
+Tự mã hóa tuyến tính,2,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,2,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,2,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,2,loose,1,,11.0,12.0,,,,
+Tự mã hóa tuyến tính,2,loose,2,,,,,,,
+Tự mã hóa tuyến tính,2,loose,3,,20.0,,,,,
+Tự mã hóa tuyến tính,2,rub,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,2,rub,2,,2.0,3.0,,,,
+Tự mã hóa tuyến tính,2,rub,3,,3.0,,,,,
+SVM một lớp,2,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,2,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,2,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,2,loose,1,,11.0,12.0,,,,
+SVM một lớp,2,loose,2,,,,,,,
+SVM một lớp,2,loose,3,,7.0,,,,,
+SVM một lớp,2,rub,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,2,rub,2,,2.0,3.0,,,,
+SVM một lớp,2,rub,3,4.0,2.0,3.0,4.0,,,
+Rừng cô lập,2,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,2,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,2,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,2,loose,1,,26.0,,,,,
+Rừng cô lập,2,loose,2,,,,,,,
+Rừng cô lập,2,loose,3,,25.0,,,,,
+Rừng cô lập,2,rub,1,8.0,2.0,3.0,8.0,9.0,10.0,
+Rừng cô lập,2,rub,2,,,,,,,
+Rừng cô lập,2,rub,3,,3.0,,,,,
+PCA T²+SPE,3,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,3,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,3,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,3,loose,1,14.0,2.0,7.0,14.0,15.0,16.0,17.0
+PCA T²+SPE,3,loose,2,,32.0,,,,,
+PCA T²+SPE,3,loose,3,,,,,,,
+PCA T²+SPE,3,rub,1,,2.0,,,,,
+PCA T²+SPE,3,rub,2,,6.0,10.0,,,,
+PCA T²+SPE,3,rub,3,,,,,,,
+Tự mã hóa tuyến tính,3,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,3,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,3,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,3,loose,1,14.0,3.0,13.0,14.0,15.0,16.0,17.0
+Tự mã hóa tuyến tính,3,loose,2,,26.0,,,,,
+Tự mã hóa tuyến tính,3,loose,3,,9.0,,,,,
+Tự mã hóa tuyến tính,3,rub,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,3,rub,2,28.0,7.0,17.0,28.0,29.0,,
+Tự mã hóa tuyến tính,3,rub,3,,,,,,,
+SVM một lớp,3,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,3,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,3,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,3,loose,1,,7.0,,,,,
+SVM một lớp,3,loose,2,,18.0,,,,,
+SVM một lớp,3,loose,3,,9.0,,,,,
+SVM một lớp,3,rub,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,3,rub,2,14.0,6.0,7.0,14.0,,,
+SVM một lớp,3,rub,3,,,,,,,
+Rừng cô lập,3,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,3,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,3,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,3,loose,1,14.0,7.0,10.0,14.0,,,
+Rừng cô lập,3,loose,2,,32.0,,,,,
+Rừng cô lập,3,loose,3,,15.0,,,,,
+Rừng cô lập,3,rub,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,3,rub,2,,26.0,27.0,,,,
+Rừng cô lập,3,rub,3,,,,,,,
+PCA T²+SPE,4,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,4,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,4,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+PCA T²+SPE,4,loose,1,6.0,4.0,5.0,6.0,7.0,26.0,27.0
+PCA T²+SPE,4,loose,2,4.0,2.0,3.0,4.0,,,
+PCA T²+SPE,4,loose,3,,16.0,,,,,
+PCA T²+SPE,4,rub,1,17.0,7.0,16.0,17.0,25.0,32.0,
+PCA T²+SPE,4,rub,2,,15.0,,,,,
+PCA T²+SPE,4,rub,3,,,,,,,
+Tự mã hóa tuyến tính,4,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,4,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,4,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,4,loose,1,9.0,3.0,8.0,9.0,10.0,,
+Tự mã hóa tuyến tính,4,loose,2,4.0,2.0,3.0,4.0,,,
+Tự mã hóa tuyến tính,4,loose,3,,2.0,,,,,
+Tự mã hóa tuyến tính,4,rub,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Tự mã hóa tuyến tính,4,rub,2,8.0,4.0,7.0,8.0,9.0,,
+Tự mã hóa tuyến tính,4,rub,3,,,,,,,
+SVM một lớp,4,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,4,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,4,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+SVM một lớp,4,loose,1,,25.0,26.0,,,,
+SVM một lớp,4,loose,2,,2.0,3.0,,,,
+SVM một lớp,4,loose,3,,,,,,,
+SVM một lớp,4,rub,1,7.0,2.0,3.0,7.0,8.0,9.0,10.0
+SVM một lớp,4,rub,2,,7.0,,,,,
+SVM một lớp,4,rub,3,,,,,,,
+Rừng cô lập,4,imbalance,1,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,4,imbalance,2,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,4,imbalance,3,4.0,2.0,3.0,4.0,5.0,6.0,7.0
+Rừng cô lập,4,loose,1,,,,,,,
+Rừng cô lập,4,loose,2,,,,,,,
+Rừng cô lập,4,loose,3,,,,,,,
+Rừng cô lập,4,rub,1,,16.0,,,,,
+Rừng cô lập,4,rub,2,,,,,,,
+Rừng cô lập,4,rub,3,,,,,,,
