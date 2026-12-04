@@ -48,12 +48,13 @@
 %======================================================================== TRANG BÌA
 \begin{titlepage}
 \centering
-{\large TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI\\[2pt] KHOA ĐÀO TẠO QUỐC TẾ}\\[2.2cm]
+{\large TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI\\[2pt] KHOA ĐÀO TẠO QUỐC TẾ}\\[0.8cm]
+\includegraphics[width=4cm]{img/logo_utc.png}\\[1.0cm]
 {\color{accent}\rule{\linewidth}{1pt}}\\[0.5cm]
 {\Large BÁO CÁO BÀI TẬP LỚN}\\[0.4cm]
 {\huge\bfseries Đề tài 8\\[0.25cm] Phân tích thành phần chính, SVD\\[0.15cm] và xấp xỉ hạng thấp}\\[0.4cm]
 {\large Ứng dụng: phát hiện bất thường thiết bị quay từ tín hiệu rung đo bằng điện thoại}\\[0.3cm]
-{\color{accent}\rule{\linewidth}{1pt}}\\[1.8cm]
+{\color{accent}\rule{\linewidth}{1pt}}\\[1.2cm]
 \begin{tabular}{rl}
 Giảng viên hướng dẫn: & TS. Phạm Văn Khánh\\[4pt]
 Nhóm thực hiện: & Tạ Trọng Dũng — 232630979\\
@@ -592,47 +593,19 @@ pandas 3.0.5, Matplotlib 3.11.2.
 \section{Khai báo sử dụng công cụ AI tạo sinh}
 Theo quy định của đề, nhóm khai báo phạm vi sử dụng công cụ AI tạo sinh như sau.
 
-\textbf{Công cụ.} Claude (Anthropic), qua ứng dụng Claude, gói trả phí [ghi tên gói — cần điền].
+\textbf{Công cụ.} Claude Pro (Anthropic).
 
-\textbf{Phạm vi sử dụng AI.}
+\textbf{Phạm vi sử dụng.}
 \begin{itemize}
-\item \textbf{Tự động hóa viết mã cho Phần A, B, C và D}: cài đặt các thuật toán trong \code{src/pca\_core.py}; các ô kiểm chứng số
-trong ba notebook đầu; quy trình xử lý dữ liệu và đánh giá Phần D (\code{src/partD.py}, \code{src/partD\_figures.py}, \code{src/cwru.py},
-notebook \code{04\_PhanD\_UngDung.ipynb}).
-\item \textbf{Soạn thảo LaTeX}: chuyển nội dung, kết quả và hình từ các notebook của nhóm thành báo cáo này, cùng
-\code{DATASHEET.md} và \code{MODEL\_CARD.md}.
+\item \textbf{Mã nguồn}: tham gia viết và chỉnh sửa mã nguồn các Phần A, B, C, D theo yêu cầu và định hướng của nhóm ở từng bước,
+gồm cài đặt thuật toán (\code{src/pca\_core.py}), các ô kiểm chứng số trong notebook, quy trình xử lý và đánh giá dữ liệu rung
+(\code{src/partD.py}, \code{src/partD\_figures.py}) và kiểm định ngoài trên dữ liệu CWRU (\code{src/cwru.py}); rà soát và sửa lỗi
+khi chạy mã.
+\item \textbf{Dữ liệu}: hỗ trợ kiểm tra chất lượng các file đo do nhóm thu thập (phát hiện một phiên bị xuất trùng; nhóm đã ghi lại
+phiên này). Dữ liệu thí nghiệm do nhóm tự ghi bằng phyphox; AI không tạo hay chỉnh sửa số liệu đo.
+\item \textbf{Báo cáo}: soạn thảo báo cáo LaTeX cùng \code{DATASHEET.md} và \code{MODEL\_CARD.md} từ các notebook và kết quả thực
+nghiệm của nhóm.
+\item \textbf{Học tập}: giải thích lý thuyết, hỏi đáp và lập lộ trình ôn tập cho các thành viên.
 \end{itemize}
-
-\textbf{Phần do nhóm thực hiện.}
-\begin{itemize}
-\item \textbf{Thiết kế và tiến hành thí nghiệm}: chọn thiết bị, cách gắn điện thoại và cách tạo ba loại lỗi; tuân thủ ba quy tắc an toàn
-của đề; ghi toàn bộ 12 phiên đo bằng phyphox trong ba buổi (26/11, 29/11, 01/12/2026). Bộ dữ liệu là dữ liệu gốc do nhóm tự thu thập,
-không lấy từ nguồn có sẵn.
-\item \textbf{Kiểm soát chất lượng dữ liệu}: khi phát hiện phiên ``lỏng chân đế -- tốc độ 2'' bị xuất trùng với phiên tốc độ 3, nhóm
-đã ghi lại phiên này và kiểm tra tần số quay của phiên mới để xác nhận đúng tốc độ.
-\item \textbf{Định hướng và ra quyết định}: chọn mô hình chính, quyết định thí nghiệm bổ sung và cách diễn giải kết quả; đặt yêu cầu,
-rà soát và yêu cầu sửa các phần do AI tạo ra.
-\item \textbf{Kiểm chứng}: chạy lại toàn bộ notebook trên máy của nhóm (\code{bash run\_all.sh}, \code{SEED = 42}), đối chiếu kết quả
-với \code{scikit-learn} và với các bảng trong báo cáo; các con số của Phần D được đối chiếu tự động với \code{results/partD/*.csv} và
-\code{results/cwru/*.csv}.
-\item \textbf{Đọc hiểu và tự trình bày lại}: mỗi thành viên đọc hiểu toàn bộ mã nguồn và chứng minh, tự trình bày lại được ít nhất các
-chứng minh B.1, B.2 và giải thích \code{PCAMonitor}; quản lý kho mã nguồn Git của nhóm.
-\end{itemize}
-
-\textbf{Phân công trong nhóm.}
-\begin{center}\small
-\begin{tabularx}{\linewidth}{@{}l X@{}}
-\toprule
-Thành viên & Phụ trách chính\\
-\midrule
-Tạ Trọng Dũng (232630979) & [cần điền]\\
-Nguyễn Thành Đạt (232600983) & [cần điền]\\
-Bùi Hùng Anh (232600967) & [cần điền]\\
-\bottomrule
-\end{tabularx}
-\end{center}
-
-\textbf{Cam kết.} Nhóm chịu trách nhiệm về toàn bộ nội dung báo cáo và mã nguồn; mọi thành viên sẵn sàng trả lời vấn đáp về bất kỳ chứng minh
-hay đoạn mã nào.
 
 \end{document}
